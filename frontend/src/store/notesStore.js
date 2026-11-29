@@ -1,6 +1,15 @@
 import { create } from "zustand";
 import { apiEndPoints } from "../utils/apiEndpoints";
 
+export async function requestNotes({ search, signal } = {}) {
+  const url = search
+    ? `${apiEndPoints.GET_USER_NOTES}?${new URLSearchParams({ search })}`
+    : apiEndPoints.GET_USER_NOTES;
+  const res = await fetch(url, { credentials: "include", signal });
+  if (!res.ok) throw new Error(`Failed request: ${res.status}`);
+  return res.json();
+}
+
 export const useNotesStore = create((set) => ({
   allNotes: [],
   notesLoading: false,
@@ -29,11 +38,7 @@ export const useNotesStore = create((set) => ({
   fetchNotes: async () => {
     try {
       set({ notesLoading: true });
-      const res = await fetch(apiEndPoints.GET_USER_NOTES, {
-        credentials: "include",
-      });
-      if (!res.ok) throw new Error(`Failed request: ${res.status}`);
-      const data = await res.json();
+      const data = await requestNotes();
       if (data.success) set({ allNotes: data?.data });
     } catch (err) {
       console.error("Error fetching notes", err);
@@ -54,5 +59,8 @@ export const useNotesStore = create((set) => ({
 
 export const useCurrentSelectedNote = () =>
   useNotesStore((s) =>
-    s.allNotes.find((n) => n.id === s.currentSelectedNoteID),
+    s.allNotes.find((n) => n.id === s.currentSelectedNoteID) ??
+    (s.currentSelectedNote?.id === s.currentSelectedNoteID
+      ? s.currentSelectedNote
+      : undefined),
   );
