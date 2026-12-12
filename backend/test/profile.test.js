@@ -62,6 +62,10 @@ test("signed-in users can read and update their own profile", async (context) =>
     method: "POST", body: { email: firstEmail, password },
   });
   assert.equal(login.status, 200);
+  const { data: loggedInUser } = await login.json();
+  assert.deepEqual(Object.keys(loggedInUser).sort(), [
+    "createdAt", "email", "id", "isLoggedIn", "name", "updatedAt",
+  ]);
   const cookie = login.headers.get("set-cookie").split(";", 1)[0];
 
   for (const visitorCookie of [undefined, "noteland_token=invalid"]) {

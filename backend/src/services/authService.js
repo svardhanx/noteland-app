@@ -58,12 +58,14 @@ export const login = async ({ email, password }) => {
 
   await setUserLoggedIn(user.id, true);
 
-  const { password: _password, ...safeUser } = user;
-
   return {
     token,
     user: {
-      ...safeUser,
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
       isLoggedIn: true,
     },
   };
