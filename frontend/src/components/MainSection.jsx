@@ -1,10 +1,11 @@
+import { Navigate, Route, Routes } from "react-router";
 import NewNote from "./NewNote";
 import NoteView from "./NoteView";
 import AllNotes from "./AllNotes";
-import { useNotesStore } from "../store/notesStore";
+import { useAuthStore } from "../store/authStore";
 
 const MainSection = () => {
-  const noteView = useNotesStore((s) => s.noteView);
+  const userLoggedIn = useAuthStore((s) => s.userLoggedIn);
 
   return (
     <main
@@ -12,7 +13,14 @@ const MainSection = () => {
       data-component="main-section"
     >
       <NewNote />
-      {noteView ? <NoteView /> : <AllNotes />}
+      <Routes>
+        <Route path="/" element={<AllNotes />} />
+        <Route
+          path="/note/:id"
+          element={userLoggedIn ? <NoteView /> : <AllNotes />}
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </main>
   );
 };

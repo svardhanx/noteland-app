@@ -1,4 +1,5 @@
 import { toast } from "react-toastify";
+import PropTypes from "prop-types";
 import { Modal } from "@mui/material";
 import { Controller, useForm } from "react-hook-form";
 import FieldError from "./Common/FieldError.jsx";
@@ -7,11 +8,9 @@ import { apiEndPoints } from "../utils/apiEndpoints.js";
 import Button from "../ui/button.jsx";
 import { useNotesStore } from "../store/notesStore.js";
 
-const TaskCreator = () => {
-  const currentSelectedNote = useNotesStore((s) => s.currentSelectedNote);
+const TaskCreator = ({ noteId, refreshNote }) => {
   const openTaskDialog = useNotesStore((s) => s.openTaskDialog);
   const setOpenTaskDialog = useNotesStore((s) => s.setOpenTaskDialog);
-  const fetchNotes = useNotesStore((s) => s.fetchNotes);
 
   const {
     control,
@@ -23,14 +22,14 @@ const TaskCreator = () => {
   const taskMutation = useMutation();
 
   async function handleCreateTaskSubmission(formdata) {
-    const url = `${apiEndPoints.CREATE_TASK}${currentSelectedNote.id}/tasks`;
+    const url = `${apiEndPoints.CREATE_TASK}${noteId}/tasks`;
 
     try {
       const result = await taskMutation.mutate(url, formdata, "POST");
 
       toast.success(result?.message);
 
-      await fetchNotes();
+      refreshNote();
       handleClose();
     } catch (error) {
       console.error("Error while creating task: ", error.message);
@@ -89,6 +88,11 @@ const TaskCreator = () => {
       </form>
     </Modal>
   );
+};
+
+TaskCreator.propTypes = {
+  noteId: PropTypes.number.isRequired,
+  refreshNote: PropTypes.func.isRequired,
 };
 
 export default TaskCreator;

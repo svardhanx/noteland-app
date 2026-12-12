@@ -5,11 +5,8 @@ import { useNotesStore } from "../store/notesStore";
 const NewNoteIcon = () => {
   const setNewNote = useNotesStore((s) => s.setNewNote);
 
-  const setNoteView = useNotesStore((s) => s.setNoteView);
-
   const handleNewNoteButton = () => {
     setNewNote(true);
-    setNoteView(false);
   };
 
   return (

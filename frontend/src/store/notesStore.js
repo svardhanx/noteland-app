@@ -15,9 +15,6 @@ export const useNotesStore = create((set) => ({
   notesLoading: false,
   placeholder: true,
   newNote: false,
-  currentSelectedNoteID: 0,
-  currentSelectedNote: null,
-  noteView: false,
   noteViewKind: "",
   notesContainer: true,
   openTaskDialog: false,
@@ -26,12 +23,9 @@ export const useNotesStore = create((set) => ({
 
   setNewNote: (val) => set({ newNote: val }),
   setPlaceholder: (val) => set({ placeholder: val }),
-  setNoteView: (val) => set({ noteView: val }),
   setNoteViewKind: (val) => set({ noteViewKind: val }),
   setNotesContainer: (val) => set({ notesContainer: val }),
   setOpenTaskDialog: (val) => set({ openTaskDialog: val }),
-  setCurrentSelectedNoteID: (id) => set({ currentSelectedNoteID: id }),
-  setCurrentSelectedNote: (val) => set({ currentSelectedNote: val }),
   setOpenActionItemPopup: (val) => set({ openActionItemPopup: val }),
   setActionItemHelperData: (val) => set({ actionItemHelperData: val }),
 
@@ -51,16 +45,14 @@ export const useNotesStore = create((set) => ({
   resetOnLogout: () =>
     set({
       allNotes: [],
-      noteView: false,
       placeholder: true,
-      currentSelectedNoteID: 0,
+    }),
+
+  resetNoteView: () =>
+    set({
+      noteViewKind: "",
+      openTaskDialog: false,
+      openActionItemPopup: false,
+      actionItemHelperData: null,
     }),
 }));
-
-export const useCurrentSelectedNote = () =>
-  useNotesStore((s) =>
-    s.allNotes.find((n) => n.id === s.currentSelectedNoteID) ??
-    (s.currentSelectedNote?.id === s.currentSelectedNoteID
-      ? s.currentSelectedNote
-      : undefined),
-  );

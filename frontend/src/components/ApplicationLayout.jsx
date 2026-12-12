@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useMatch } from "react-router";
 import Header from "./Header";
 import LoginComponent from "./Auth/LoginComponent";
 import SignUpComponent from "./Auth/SignUpComponent";
@@ -15,8 +16,7 @@ export default function ApplicationLayout() {
   const initializeAuth = useAuthStore((s) => s.initializeAuth);
 
   const newNote = useNotesStore((s) => s.newNote);
-  const placeholder = useNotesStore((s) => s.placeholder);
-  const noteView = useNotesStore((s) => s.noteView);
+  const isHome = Boolean(useMatch("/"));
   const fetchNotes = useNotesStore((s) => s.fetchNotes);
 
   useEffect(() => {
@@ -24,9 +24,9 @@ export default function ApplicationLayout() {
   }, [initializeAuth]);
 
   useEffect(() => {
-    if (!userLoggedIn) return;
+    if (!userLoggedIn || !isHome) return;
     fetchNotes();
-  }, [fetchNotes, userLoggedIn]);
+  }, [fetchNotes, isHome, userLoggedIn]);
 
   if (!authChecked) return null;
 
@@ -34,12 +34,12 @@ export default function ApplicationLayout() {
     <>
       <div className="flex flex-col min-h-dvh relative overflow-hidden">
         <Header />
-        <MainSection newNote={newNote} placeholder={placeholder} />
+        <MainSection />
         <LoginComponent />
         <SignUpComponent />
       </div>
       <WarningToastComponent />
-      {userLoggedIn && !noteView && !newNote && <NewNoteIcon />}
+      {userLoggedIn && isHome && !newNote && <NewNoteIcon />}
     </>
   );
 }

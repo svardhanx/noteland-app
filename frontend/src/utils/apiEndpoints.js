@@ -7,6 +7,7 @@ export const apiEndPoints = Object.freeze({
   LOGOUT: `${API_BASE_URL}/auth/logout`,
   REGISTER: `${API_BASE_URL}/auth/register`,
   GET_USER_NOTES: `${API_BASE_URL}/notes/`,
+  GET_NOTE: `${API_BASE_URL}/notes/`,
   CREATE_NOTE: `${API_BASE_URL}/notes/`,
   UPDATE_NOTE: `${API_BASE_URL}/notes/`,
   DELETE_NOTE: `${API_BASE_URL}/notes/`,

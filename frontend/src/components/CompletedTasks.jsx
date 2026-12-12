@@ -3,11 +3,8 @@ import PropTypes from "prop-types";
 import { toast } from "react-toastify";
 import { apiEndPoints } from "../utils/apiEndpoints";
 import { useMutation } from "../hooks/use-mutation";
-import { useNotesStore } from "../store/notesStore";
 
-const CompletedTasks = ({ task }) => {
-  const { fetchNotes, currentSelectedNoteID } = useNotesStore();
-
+const CompletedTasks = ({ task, refreshNote }) => {
   const updateTaskMutation = useMutation();
 
   async function handleTaskCompletion(id) {
@@ -17,7 +14,7 @@ const CompletedTasks = ({ task }) => {
     }
 
     try {
-      const url = `${apiEndPoints.UPDATE_TASK}${currentSelectedNoteID}/tasks/${id}`;
+      const url = `${apiEndPoints.UPDATE_TASK}${task.noteId}/tasks/${id}`;
 
       const payload = { id, completed: false };
 
@@ -25,7 +22,7 @@ const CompletedTasks = ({ task }) => {
 
       toast.success(result?.message);
 
-      await fetchNotes();
+      refreshNote();
     } catch (error) {
       console.error("Error while updating the task: ", error.message);
     }
@@ -45,6 +42,7 @@ const CompletedTasks = ({ task }) => {
 
 CompletedTasks.propTypes = {
   task: PropTypes.object,
+  refreshNote: PropTypes.func.isRequired,
 };
 
 export default CompletedTasks;

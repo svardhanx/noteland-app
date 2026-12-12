@@ -1,5 +1,6 @@
 import {
   getAllByUserId as getAllByUserIdRepository,
+  getByIdForUser,
   createNote as createNoteRepository,
   updateNote as updateNoteRepository,
   deleteNote as deleteNoteRepository,
@@ -14,6 +15,18 @@ export const getAllUserNotes = async (userId, search) => {
     );
   }
   return getAllByUserIdRepository(userId, search);
+};
+
+export const getNoteById = async ({ noteId, userId }) => {
+  const id = Number(noteId);
+  if (!/^\d+$/.test(noteId) || !Number.isSafeInteger(id) || id < 1) {
+    throw new ApiError(400, "Invalid note ID.");
+  }
+
+  const note = await getByIdForUser({ noteId: id, userId });
+  if (!note) throw new ApiError(404, "Note not found.");
+
+  return note;
 };
 
 export const createNote = async ({ userId, title, content }) => {

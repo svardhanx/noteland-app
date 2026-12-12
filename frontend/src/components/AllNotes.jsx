@@ -85,7 +85,7 @@ const NotesList = () => {
         </p>
       ) : (
         <div className="flex flex-col items-center justify-center gap-3 flex-auto">
-          <img src="./folder.png" alt="Folder Image" className="w-87 h-87" />
+          <img src="/folder.png" alt="Folder Image" className="w-87 h-87" />
           <h3 className="text-white">No notes found</h3>
           <p className="text-white">
             Add some notes by clicking the New Note Icon.
@@ -102,7 +102,7 @@ const AllNotes = () => {
 
   return (
     <div className="flex flex-col gap-4 items-center justify-center w-full">
-      <img src="./folder.png" alt="Folder Image" className="w-87 h-87" />
+      <img src="/folder.png" alt="Folder Image" className="w-87 h-87" />
 
       <p className="text-white font-bold text-lg">Login to add notes.</p>
     </div>

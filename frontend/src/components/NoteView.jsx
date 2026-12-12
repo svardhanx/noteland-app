@@ -1,4 +1,6 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import PropTypes from "prop-types";
 import TaskCreator from "./TaskCreator";
 import TaskManager from "./TaskManager";
 import { toast } from "react-toastify";
@@ -10,17 +12,14 @@ import Button from "../ui/button";
 import { CircleX, Copy, Edit } from "lucide-react";
 import { apiEndPoints } from "../utils/apiEndpoints";
 import { useMutation } from "../hooks/use-mutation";
-import { useCurrentSelectedNote, useNotesStore } from "../store/notesStore";
+import { useNotesStore } from "../store/notesStore";
 import { Divider } from "@mui/material";
 import ActionItemPopup from "./ActionItemPopup";
 
-const NoteView = () => {
-  const setNoteView = useNotesStore((s) => s.setNoteView);
+const NoteView = ({ note: currentSelectedNote, refreshNote }) => {
+  const navigate = useNavigate();
   const noteViewKind = useNotesStore((s) => s.noteViewKind);
   const setNoteViewKind = useNotesStore((s) => s.setNoteViewKind);
-  const setCurrentSelectedNote = useNotesStore((s) => s.setCurrentSelectedNote);
-  const currentSelectedNote = useCurrentSelectedNote();
-  const fetchNotes = useNotesStore((s) => s.fetchNotes);
   const setOpenActionItemPopup = useNotesStore((s) => s.setOpenActionItemPopup);
   const setActionItemHelperData = useNotesStore(
     (s) => s.setActionItemHelperData,
@@ -58,8 +57,7 @@ const NoteView = () => {
       );
 
       toast.success(result?.message);
-      setNoteView(false);
-      await fetchNotes();
+      navigate("/", { replace: true });
     } catch (error) {
       console.error("Error deleting the note: ", error.message);
       console.error("Cause of the error: ", error?.cause);
@@ -93,8 +91,7 @@ const NoteView = () => {
       );
 
       toast.success(result?.message);
-      await fetchNotes();
-      setCurrentSelectedNote(result?.data);
+      refreshNote();
       handleClose();
       editMutation.reset();
     } catch (error) {
@@ -108,13 +105,8 @@ const NoteView = () => {
   }
 
   useEffect(() => {
-    if (!isEdit) return;
-    reset(defaultValues);
-
-    return () => {
-      setNoteViewKind(NOTE_VIEW_KINDS.VIEW);
-    };
-  }, [defaultValues, isEdit, reset, setNoteViewKind]);
+    if (isEdit) reset(defaultValues);
+  }, [defaultValues, isEdit, reset]);
 
   return (
     <div className="flex flex-col w-full h-full" data-component="note-view">
@@ -233,7 +225,10 @@ const NoteView = () => {
           <Divider color="white" variant="fullWidth" className="h-0.5" />
 
           {currentSelectedNote?.tasks?.length > 0 && !isEdit && (
-            <TaskManager tasks={currentSelectedNote.tasks} />
+            <TaskManager
+              tasks={currentSelectedNote.tasks}
+              refreshNote={refreshNote}
+            />
           )}
 
           {isMobile && (
@@ -247,10 +242,73 @@ const NoteView = () => {
         </div>
       </form>
 
-      <TaskCreator />
+      <TaskCreator noteId={currentSelectedNote.id} refreshNote={refreshNote} />
       <ActionItemPopup />
     </div>
   );
 };
 
-export default NoteView;
+NoteView.propTypes = {
+  note: PropTypes.object.isRequired,
+  refreshNote: PropTypes.func.isRequired,
+};
+
+function NoteDetails({ id }) {
+  const [result, setResult] = useState(null);
+  const [revision, setRevision] = useState(0);
+  const resetNoteView = useNotesStore((s) => s.resetNoteView);
+
+  useEffect(() => resetNoteView, [resetNoteView]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadNote() {
+      try {
+        const response = await fetch(
+          `${apiEndPoints.GET_NOTE}${encodeURIComponent(id)}`,
+          { credentials: "include", signal: controller.signal },
+        );
+
+        if (response.status === 400 || response.status === 404) {
+          if (!controller.signal.aborted) setResult({ error: "Note not found." });
+          return;
+        }
+
+        if (!response.ok) throw new Error(`Failed request: ${response.status}`);
+
+        const { data } = await response.json();
+        if (!controller.signal.aborted) setResult({ note: data });
+      } catch {
+        if (!controller.signal.aborted) {
+          setResult({ error: "Could not load the note." });
+        }
+      }
+    }
+
+    loadNote();
+    return () => controller.abort();
+  }, [id, revision]);
+
+  if (!result?.note) {
+    return (
+      <p className="p-4 text-white" role="status">
+        {result?.error ?? "Loading note..."}
+      </p>
+    );
+  }
+
+  return (
+    <NoteView
+      note={result.note}
+      refreshNote={() => setRevision((revision) => revision + 1)}
+    />
+  );
+}
+
+NoteDetails.propTypes = { id: PropTypes.string.isRequired };
+
+export default function NoteRoute() {
+  const { id } = useParams();
+  return <NoteDetails key={id} id={id} />;
+}

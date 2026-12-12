@@ -3,6 +3,7 @@ import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import {
   getAllUserNotes as getAllUserNotesService,
+  getNoteById as getNoteByIdService,
   createNote as createNoteService,
   updateNote as updateNoteService,
   deleteNote as deleteNoteService,
@@ -20,6 +21,17 @@ export const getAllUserNotes = async (req, res) => {
     .status(200)
     .json(new ApiResponse(200, notes, "Notes fetched successfully."));
 };
+
+export const getNoteById = asyncHandler(async (req, res) => {
+  const note = await getNoteByIdService({
+    noteId: req.params.noteId,
+    userId: req.user.id,
+  });
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, note, "Note fetched successfully."));
+});
 
 export const createNote = asyncHandler(async (req, res) => {
   const userId = req.user.id;

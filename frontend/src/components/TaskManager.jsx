@@ -3,7 +3,7 @@ import CompletedTasks from "./CompletedTasks";
 import CurrentTasks from "./CurrentTasks";
 import PropTypes from "prop-types";
 
-const TaskManager = ({ tasks }) => {
+const TaskManager = ({ tasks, refreshNote }) => {
   const hasTasks = tasks?.length > 0;
 
   const pendingTasks = hasTasks ? tasks?.filter((task) => !task.completed) : [];
@@ -23,7 +23,7 @@ const TaskManager = ({ tasks }) => {
       {pendingTasks?.length > 0 ? (
         pendingTasks.map((task) => (
           <div className="ongoing-tasks" key={task?.id}>
-            <CurrentTasks task={task} />
+            <CurrentTasks task={task} refreshNote={refreshNote} />
           </div>
         ))
       ) : (
@@ -38,7 +38,7 @@ const TaskManager = ({ tasks }) => {
           <p className="text-white text-base opacity-75">Completed Tasks</p>
           {completedTasks.map((task) => (
             <div className="completed-tasks" key={task?.id}>
-              <CompletedTasks task={task} />
+            <CompletedTasks task={task} refreshNote={refreshNote} />
             </div>
           ))}
         </>
@@ -49,5 +49,6 @@ const TaskManager = ({ tasks }) => {
 
 TaskManager.propTypes = {
   tasks: PropTypes.array,
+  refreshNote: PropTypes.func.isRequired,
 };
 export default TaskManager;

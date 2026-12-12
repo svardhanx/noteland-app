@@ -33,6 +33,12 @@ export const getAllByUserId = async (userId, search = "") => {
   });
 };
 
+export const getByIdForUser = ({ noteId, userId }) =>
+  db.query.notes.findFirst({
+    where: and(eq(notes.id, noteId), eq(notes.userId, userId)),
+    with: { tasks: true },
+  });
+
 export const createNote = async ({ title, content, userId }) => {
   const result = await db
     .insert(notes)

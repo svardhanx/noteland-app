@@ -1,4 +1,4 @@
-import { useIsMobile } from "../hooks/use-mobile";
+import { useNavigate } from "react-router";
 import Button from "../ui/button";
 import { toast } from "react-toastify";
 import { LogIn, LogOut } from "lucide-react";
@@ -17,17 +17,17 @@ export default function Header() {
   const notesLoading = useNotesStore((s) => s.notesLoading);
   const setNewNote = useNotesStore((s) => s.setNewNote);
   const setPlaceholder = useNotesStore((s) => s.setPlaceholder);
-  const setNoteView = useNotesStore((s) => s.setNoteView);
   const setNotesContainer = useNotesStore((s) => s.setNotesContainer);
   const resetOnLogout = useNotesStore((s) => s.resetOnLogout);
+  const navigate = useNavigate();
 
   const isResolvingAuthOrNotes = !authChecked || notesLoading;
 
   function goHome() {
     setNewNote(false);
     setPlaceholder(true);
-    setNoteView(false);
-    useIsMobile && setNotesContainer(true);
+    setNotesContainer(true);
+    navigate("/");
   }
 
   const { mutate, isLoading } = useMutation();
@@ -41,6 +41,7 @@ export default function Header() {
       toast.success(result?.message);
       logout();
       resetOnLogout();
+      navigate("/", { replace: true });
     } catch (error) {
       console.error("Error occurred in handleUserLogOut:", error);
       toast.error(`Error while logging out => ${error.message}`);
@@ -50,7 +51,7 @@ export default function Header() {
   return (
     <header className="bg-primary flex items-center justify-between w-full py-2 px-3 fixed top-0">
       <div className="flex items-center gap-2">
-        <img src="./logo-main.png" alt="Logo" className="w-10 h-10" />
+        <img src="/logo-main.png" alt="Logo" className="w-10 h-10" />
         <h1
           className="font-bold hover:underline cursor-pointer"
           onClick={goHome}
