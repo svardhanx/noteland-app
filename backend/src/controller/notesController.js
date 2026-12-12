@@ -1,4 +1,5 @@
 import asyncHandler from "../utils/asyncHandler.js";
+import ApiError from "../utils/ApiError.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import {
   getAllUserNotes as getAllUserNotesService,
@@ -8,7 +9,12 @@ import {
 } from "../services/notesService.js";
 
 export const getAllUserNotes = async (req, res) => {
-  const notes = await getAllUserNotesService(req.user.id);
+  const { search = "" } = req.query;
+  if (typeof search !== "string") {
+    throw new ApiError(400, "Search must be a single string.");
+  }
+
+  const notes = await getAllUserNotesService(req.user.id, search.trim());
 
   return res
     .status(200)

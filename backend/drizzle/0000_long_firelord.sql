@@ -1,7 +1,5 @@
--- Current sql file was generated after introspecting the database
--- If you want to run this migration please uncomment this code before executing migrations
-/*
-CREATE TABLE `users` (
+-- Baseline for both existing and new databases.
+CREATE TABLE IF NOT EXISTS `users` (
 	`id` integer PRIMARY KEY AUTOINCREMENT,
 	`name` text NOT NULL,
 	`email` text NOT NULL,
@@ -11,7 +9,7 @@ CREATE TABLE `users` (
 	`updated_at` numeric DEFAULT (CURRENT_TIMESTAMP)
 );
 --> statement-breakpoint
-CREATE TABLE `notes` (
+CREATE TABLE IF NOT EXISTS `notes` (
 	`id` integer PRIMARY KEY AUTOINCREMENT,
 	`title` text NOT NULL,
 	`content` text NOT NULL,
@@ -19,12 +17,10 @@ CREATE TABLE `notes` (
 	FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
-CREATE TABLE `tasks` (
+CREATE TABLE IF NOT EXISTS `tasks` (
 	`id` integer PRIMARY KEY AUTOINCREMENT,
 	`note_id` integer,
 	`task_name` text NOT NULL,
 	`completed` integer DEFAULT 0,
 	FOREIGN KEY (`note_id`) REFERENCES `notes`(`id`) ON UPDATE no action ON DELETE cascade
 );
-
-*/

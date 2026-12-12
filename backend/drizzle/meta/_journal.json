@@ -8,6 +8,13 @@
       "when": 1787997376026,
       "tag": "0000_long_firelord",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1795910400000,
+      "tag": "0001_notes_search",
+      "breakpoints": true
     }
   ]
 }

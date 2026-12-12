@@ -6,14 +6,14 @@ import {
 } from "../repositories/notesRepository.js";
 import ApiError from "../utils/ApiError.js";
 
-export const getAllUserNotes = async (userId) => {
+export const getAllUserNotes = async (userId, search) => {
   if (!userId) {
     throw new ApiError(
       401,
       "Unauthorized. You're not allowed to view your notes.",
     );
   }
-  return getAllByUserIdRepository(userId);
+  return getAllByUserIdRepository(userId, search);
 };
 
 export const createNote = async ({ userId, title, content }) => {

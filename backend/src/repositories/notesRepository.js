@@ -1,6 +1,6 @@
 import db from "../db/db.js";
 import { notes } from "../db/schema/schema.js";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 export const existsForUser = async ({ noteId, userId }) => {
   const result = await db
@@ -12,9 +12,23 @@ export const existsForUser = async ({ noteId, userId }) => {
   return result.length > 0;
 };
 
-export const getAllByUserId = async (userId) => {
+export const getAllByUserId = async (userId, search = "") => {
+  const terms = search.match(/[\p{L}\p{N}\p{Co}][\p{L}\p{N}\p{Co}\p{M}]*/gu);
+  if (search && !terms) return [];
+
+  const match = terms?.map((term) => `"${term}"*`).join(" AND ");
+
   return db.query.notes.findMany({
-    where: (notes, { eq }) => eq(notes.userId, userId),
+    where: (notes) =>
+      and(
+        eq(notes.userId, userId),
+        match
+          ? inArray(
+              notes.id,
+              sql`(SELECT rowid FROM notes_fts WHERE notes_fts MATCH ${match})`,
+            )
+          : undefined,
+      ),
     with: { tasks: true },
   });
 };
