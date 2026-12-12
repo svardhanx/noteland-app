@@ -4,31 +4,13 @@ import { toast } from "react-toastify";
 import { LogIn, LogOut } from "lucide-react";
 import { apiEndPoints } from "../utils/apiEndpoints";
 import { useMutation } from "../hooks/use-mutation";
-import { Skeleton } from "@mui/material";
 import { useAuthStore } from "../store/authStore";
-import { useNotesStore } from "../store/notesStore";
 
 export default function Header() {
   const userLoggedIn = useAuthStore((s) => s.userLoggedIn);
   const setOpenLoginComponent = useAuthStore((s) => s.setOpenLoginComponent);
   const logout = useAuthStore((s) => s.logout);
-  const authChecked = useAuthStore((s) => s.authChecked);
-
-  const notesLoading = useNotesStore((s) => s.notesLoading);
-  const setNewNote = useNotesStore((s) => s.setNewNote);
-  const setPlaceholder = useNotesStore((s) => s.setPlaceholder);
-  const setNotesContainer = useNotesStore((s) => s.setNotesContainer);
-  const resetOnLogout = useNotesStore((s) => s.resetOnLogout);
   const navigate = useNavigate();
-
-  const isResolvingAuthOrNotes = !authChecked || notesLoading;
-
-  function goHome() {
-    setNewNote(false);
-    setPlaceholder(true);
-    setNotesContainer(true);
-    navigate("/");
-  }
 
   const { mutate, isLoading } = useMutation();
 
@@ -40,7 +22,6 @@ export default function Header() {
 
       toast.success(result?.message);
       logout();
-      resetOnLogout();
       navigate("/", { replace: true });
     } catch (error) {
       console.error("Error occurred in handleUserLogOut:", error);
@@ -54,16 +35,14 @@ export default function Header() {
         <img src="/logo-main.png" alt="Logo" className="w-10 h-10" />
         <h1
           className="font-bold hover:underline cursor-pointer"
-          onClick={goHome}
+          onClick={() => navigate("/")}
         >
           NOTELAND
         </h1>
       </div>
 
       <div>
-        {isResolvingAuthOrNotes ? (
-          <Skeleton variant="rounded" width={120} height={40} />
-        ) : userLoggedIn ? (
+        {userLoggedIn ? (
           <Button
             onClick={handleUserLogOut}
             isLoading={isLoading}

@@ -1,20 +1,18 @@
 import { toast } from "react-toastify";
+import PropTypes from "prop-types";
 import Button from "../ui/button.jsx";
 import { Ban, Pen } from "lucide-react";
 import { Modal } from "@mui/material";
 import { Controller, useForm } from "react-hook-form";
 import { apiEndPoints } from "../utils/apiEndpoints.js";
 import { useMutation } from "../hooks/use-mutation.jsx";
-import { useNotesStore } from "../store/notesStore.js";
 
 const defaultValues = {
   title: "",
   content: "",
 };
 
-const NewNote = () => {
-  const { fetchNotes, newNote, setNewNote, setPlaceholder } = useNotesStore();
-
+const NewNote = ({ open, onClose, onCreated }) => {
   const {
     control,
     formState: { errors },
@@ -30,8 +28,7 @@ const NewNote = () => {
 
       toast.success(result?.message);
 
-      await fetchNotes();
-
+      onCreated();
       handleClose();
     } catch (error) {
       console.error("Error while creating a new note: ", error.message);
@@ -40,19 +37,18 @@ const NewNote = () => {
   };
 
   function handleCancelNoteButton() {
-    setNewNote(false);
-    setPlaceholder(true);
+    onClose();
     toast.info("Note cancelled.");
   }
 
   function handleClose() {
-    setNewNote(false);
+    onClose();
     reset();
   }
 
   return (
     <Modal
-      open={newNote}
+      open={open}
       onClose={handleClose}
       className="flex items-center justify-center"
     >
@@ -132,6 +128,12 @@ const NewNote = () => {
       </form>
     </Modal>
   );
+};
+
+NewNote.propTypes = {
+  open: PropTypes.bool.isRequired,
+  onClose: PropTypes.func.isRequired,
+  onCreated: PropTypes.func.isRequired,
 };
 
 export default NewNote;
