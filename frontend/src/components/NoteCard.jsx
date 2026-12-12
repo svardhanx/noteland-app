@@ -6,7 +6,9 @@ import { usePinNote } from "../hooks/use-pin-note";
 
 export default function NoteCard({ note, onPinSaved }) {
   const { setPinned, isPinning } = usePinNote(onPinSaved);
+
   const action = note.pinned === true ? "Unpin note" : "Pin note";
+
   return (
     <div className="group relative min-w-0">
       <Link
@@ -27,7 +29,7 @@ export default function NoteCard({ note, onPinSaved }) {
         title={action}
         disabled={isPinning}
         onClick={() => setPinned(note.id, note.pinned === false)}
-        className={`absolute top-1.5 right-1.5 grid size-10 cursor-pointer place-items-center rounded-md text-heading hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 ${
+        className={`group/pin absolute top-1.5 right-1.5 grid size-10 cursor-pointer place-items-center rounded-md text-heading hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 ${
           note.pinned === false
             ? "pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100"
             : ""
@@ -38,17 +40,21 @@ export default function NoteCard({ note, onPinSaved }) {
             <Pin
               size={18}
               fill="currentColor"
-              className="group-hover:hidden group-focus-within:hidden"
+              className="rotate-30 group-hover/pin:hidden group-focus-visible/pin:hidden"
               aria-hidden="true"
             />
             <PinOff
               size={18}
-              className="hidden group-hover:block group-focus-within:block"
+              className="hidden rotate-30 group-hover/pin:block group-focus-visible/pin:block"
               aria-hidden="true"
             />
           </>
         ) : (
-          <Pin size={18} aria-hidden="true" />
+          <Pin
+            size={18}
+            aria-hidden="true"
+            className="rotate-30 group-hover/pin:fill-current group-focus-visible/pin:fill-current"
+          />
         )}
       </button>
     </div>
