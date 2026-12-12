@@ -1,248 +1,175 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import { Tab, Tabs } from "@mui/material";
+import { Copy } from "lucide-react";
 import PropTypes from "prop-types";
+import { toast } from "react-toastify";
+import ActionItemPopup from "./ActionItemPopup";
+import NoteActionsMenu from "./NoteActionsMenu";
+import NoteEditor from "./NoteEditor";
 import TaskCreator from "./TaskCreator";
 import TaskManager from "./TaskManager";
-import { toast } from "react-toastify";
-import { NOTE_VIEW_KINDS } from "../utils/constants";
-import NoteViewButtons from "./NoteViewButtons";
-import { useIsMobile } from "../hooks/use-mobile";
-import { Controller, useForm } from "react-hook-form";
-import Button from "../ui/button";
-import { CircleX, Copy, Edit } from "lucide-react";
 import { apiEndPoints } from "../utils/apiEndpoints";
+import { NOTE_VIEW_KINDS } from "../utils/constants";
 import { useMutation } from "../hooks/use-mutation";
 import { useNotesStore } from "../store/notesStore";
-import { Divider } from "@mui/material";
-import ActionItemPopup from "./ActionItemPopup";
 
-const NoteView = ({ note: currentSelectedNote, refreshNote }) => {
+const NoteView = ({ note, refreshNote }) => {
   const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState("content");
   const noteViewKind = useNotesStore((s) => s.noteViewKind);
   const setNoteViewKind = useNotesStore((s) => s.setNoteViewKind);
   const setOpenActionItemPopup = useNotesStore((s) => s.setOpenActionItemPopup);
-  const setActionItemHelperData = useNotesStore(
-    (s) => s.setActionItemHelperData,
-  );
-
-  const isEdit = NOTE_VIEW_KINDS.EDIT === noteViewKind;
-
-  const defaultValues = useMemo(
-    () => ({
-      title: currentSelectedNote.title,
-      content: currentSelectedNote.content,
-    }),
-    [currentSelectedNote.title, currentSelectedNote.content],
-  );
-
-  const { control, reset, handleSubmit } = useForm({ defaultValues });
-
-  const isMobile = useIsMobile();
-
-  const editMutation = useMutation();
-
+  const setActionItemHelperData = useNotesStore((s) => s.setActionItemHelperData);
   const deleteMutation = useMutation();
 
-  function handleClose() {
-    reset();
-    setNoteViewKind(NOTE_VIEW_KINDS.VIEW);
-  }
-
+  /**
+   * Deletes the current note and returns to the notes list.
+   * @returns {Promise<void>}
+   */
   async function deleteNote() {
     try {
       const result = await deleteMutation.mutate(
-        `${apiEndPoints.DELETE_NOTE}${currentSelectedNote.id}`,
+        apiEndPoints.DELETE_NOTE + note.id,
         null,
         "DELETE",
       );
-
       toast.success(result?.message);
       navigate("/", { replace: true });
     } catch (error) {
-      console.error("Error deleting the note: ", error.message);
-      console.error("Cause of the error: ", error?.cause);
+      console.error("Error deleting the note", error);
+      toast.error("Could not delete the note.");
     }
   }
 
-  function handleDeleteNote() {
-    setOpenActionItemPopup(true);
-
+  /**
+   * Opens the confirmation dialog for deleting this note.
+   * @returns {void}
+   */
+  function confirmDeleteNote() {
     setActionItemHelperData({
-      title: "Are you sure, you want to delete this note?",
+      title: "Delete this note?",
       leftButtonName: "Delete Note",
+      rightButtonName: "Cancel",
       fn: deleteNote,
       isPending: deleteMutation.isLoading,
     });
-    return;
+    setOpenActionItemPopup(true);
   }
 
-  async function handleEdit(formdata) {
-    const payload = {
-      ...formdata,
-      id: currentSelectedNote.id,
-      user_id: currentSelectedNote.user_id,
-    };
-
+  /**
+   * Copies the saved note content and reports whether copying succeeded.
+   * @returns {Promise<void>}
+   */
+  async function copyContent() {
     try {
-      const result = await editMutation.mutate(
-        `${apiEndPoints.UPDATE_NOTE}${currentSelectedNote.id}`,
-        payload,
-        "PUT",
-      );
-
-      toast.success(result?.message);
-      refreshNote();
-      handleClose();
-      editMutation.reset();
-    } catch (error) {
-      console.error(error);
+      await navigator.clipboard.writeText(note.content);
+      toast.success("Content copied");
+    } catch {
+      toast.error("Could not copy the note content.");
     }
   }
 
-  async function copyContent(data) {
-    await navigator.clipboard.writeText(data);
-    toast.success("Content copied");
-  }
-
-  useEffect(() => {
-    if (isEdit) reset(defaultValues);
-  }, [defaultValues, isEdit, reset]);
-
   return (
-    <div className="flex flex-col w-full h-full" data-component="note-view">
-      <form
-        onSubmit={handleSubmit(handleEdit)}
-        className="flex flex-col gap-2 flex-auto min-h-0"
-      >
-        <div
-          className="flex flex-col gap-2 p-4"
-          data-element="note-view-heading"
-        >
-          <p className="text-white underline underline-offset-3 uppercase font-bold">
-            NOTE TITLE:
-          </p>
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
-            <section>
-              {isEdit ? (
-                <Controller
-                  control={control}
-                  name="title"
-                  render={({ field }) => {
-                    return (
-                      <input
-                        {...field}
-                        placeholder="Add a heading"
-                        className="text-black bg-white border-2 border-blue-500 px-1 py-2 rounded-md outline-0"
-                      />
-                    );
-                  }}
-                />
-              ) : (
-                <h2 className="text-white">{currentSelectedNote.title}</h2>
-              )}
-            </section>
-
-            <section className="hidden md:flex md:items-center md:gap-2">
-              {isEdit ? (
-                <div className="flex items-center gap-2">
-                  <Button
-                    type={"submit"}
-                    leftSection={<Edit size={16} />}
-                    disabled={editMutation.isLoading}
-                    isLoading={editMutation.isLoading}
-                    className={"w-fit shrink-0"}
-                  >
-                    Update
-                  </Button>
-                  <Button
-                    type={"button"}
-                    leftSection={<CircleX size={16} />}
-                    onClick={() => setNoteViewKind(NOTE_VIEW_KINDS.VIEW)}
-                    disabled={editMutation.isLoading}
-                    variant="error"
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              ) : (
-                <NoteViewButtons
-                  handleDeleteNote={handleDeleteNote}
-                  isDeleting={deleteMutation.isLoading}
-                />
-              )}
-            </section>
-          </div>
-        </div>
-
-        <Divider color="white" variant="fullWidth" className="h-0.5" />
-
-        {/* CONTENT DIV */}
-        <div
-          className="flex flex-col rounded-lg p-4 gap-4 overflow-y-auto flex-1 min-h-0"
-          data-element="note-view-content"
-        >
-          <div className="p-1 flex items-center justify-between">
-            <p className="text-white underline underline-offset-6 uppercase font-bold">
-              NOTE CONTENT:
-            </p>
-
-            {!isEdit && (
-              <div
-                className="flex items-center gap-1 hover:cursor-pointer hover:underline text-white"
-                onClick={() => copyContent(currentSelectedNote.content)}
-              >
-                <span>Copy content</span>
-                <Copy color="white" size={18} />
-              </div>
-            )}
-          </div>
-
-          {isEdit ? (
-            <Controller
-              control={control}
-              name="content"
-              render={({ field }) => {
-                return (
-                  <textarea
-                    {...field}
-                    id="description"
-                    placeholder="Your description goes here"
-                    className="border-2 border-blue-500 text-black bg-white px-2 py-3 rounded-md w-full outline-0"
-                    rows={12}
-                  ></textarea>
-                );
-              }}
+    <div className="mx-auto w-full max-w-4xl min-w-0" data-component="note-view">
+      {noteViewKind === NOTE_VIEW_KINDS.EDIT ? (
+        <NoteEditor
+          note={note}
+          onCancel={() => setNoteViewKind(NOTE_VIEW_KINDS.VIEW)}
+          onSaved={() => {
+            refreshNote();
+            setNoteViewKind(NOTE_VIEW_KINDS.VIEW);
+          }}
+        />
+      ) : (
+        <div className="px-4 pt-6 pb-10 text-white sm:px-6 md:pt-10">
+          <div className="mb-6 flex items-start justify-between gap-4">
+            <h2 className="min-w-0 wrap-anywhere pt-1 text-2xl leading-tight font-bold md:text-4xl">
+              {note.title}
+            </h2>
+            <NoteActionsMenu
+              onEdit={() => setNoteViewKind(NOTE_VIEW_KINDS.EDIT)}
+              onDelete={confirmDeleteNote}
+              isDeleting={deleteMutation.isLoading}
             />
-          ) : (
+          </div>
+          <Tabs
+            value={activeTab}
+            onChange={(_, tab) => setActiveTab(tab)}
+            aria-label="Note sections"
+            className="border-b border-white/20"
+            sx={{
+              "& .MuiTabs-indicator": { backgroundColor: "white" },
+              "& .MuiTab-root": {
+                color: "rgba(255, 255, 255, 0.8)",
+                fontFamily: "inherit",
+                fontSize: "1rem",
+                fontWeight: 600,
+                textTransform: "none",
+                "&.Mui-selected": { color: "white" },
+                "&.Mui-focusVisible": { backgroundColor: "rgba(255, 255, 255, 0.15)" },
+              },
+            }}
+          >
+            <Tab
+              value="content"
+              label="Content"
+              id="note-content-tab"
+              aria-controls="note-content-panel"
+            />
+            <Tab
+              value="tasks"
+              label="Tasks"
+              id="note-tasks-tab"
+              aria-controls="note-tasks-panel"
+            />
+          </Tabs>
+          <section
+            id="note-content-panel"
+            role="tabpanel"
+            aria-labelledby="note-content-tab"
+            hidden={activeTab !== "content"}
+            tabIndex={0}
+            className="pt-4"
+          >
+            <div className="mb-4 flex justify-end">
+              <button
+                type="button"
+                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-semibold hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
+                onClick={copyContent}
+              >
+                <Copy size={16} aria-hidden="true" />
+                Copy content
+              </button>
+            </div>
             <div
-              className="py-4 px-1 whitespace-pre-wrap text-white max-h-60 overflow-auto"
+              className="max-w-prose wrap-anywhere whitespace-pre-wrap leading-relaxed"
               data-component="note-content"
             >
-              {currentSelectedNote.content}
+              {note.content}
             </div>
-          )}
-
-          <Divider color="white" variant="fullWidth" className="h-0.5" />
-
-          {currentSelectedNote?.tasks?.length > 0 && !isEdit && (
-            <TaskManager
-              tasks={currentSelectedNote.tasks}
-              refreshNote={refreshNote}
-            />
-          )}
-
-          {isMobile && (
-            <div className="flex flex-col gap-0.5">
-              <NoteViewButtons
-                handleDeleteNote={handleDeleteNote}
-                isDeleting={deleteMutation.isLoading}
-              />
-            </div>
-          )}
+          </section>
+          <section
+            id="note-tasks-panel"
+            role="tabpanel"
+            aria-labelledby="note-tasks-tab"
+            hidden={activeTab !== "tasks"}
+            tabIndex={0}
+            className="pt-6"
+          >
+            {activeTab === "tasks" && (
+              <TaskManager tasks={note.tasks} refreshNote={refreshNote} />
+            )}
+          </section>
         </div>
-      </form>
-
-      <TaskCreator noteId={currentSelectedNote.id} refreshNote={refreshNote} />
+      )}
+      <TaskCreator
+        noteId={note.id}
+        refreshNote={() => {
+          setActiveTab("tasks");
+          refreshNote();
+        }}
+      />
       <ActionItemPopup />
     </div>
   );
@@ -252,6 +179,33 @@ NoteView.propTypes = {
   note: PropTypes.object.isRequired,
   refreshNote: PropTypes.func.isRequired,
 };
+
+/**
+ * Checks the note fields and task records used by the note view.
+ * @param {unknown} note - The note response data.
+ * @returns {boolean} Whether the note can be rendered and edited.
+ */
+function isValidNote(note) {
+  if (typeof note !== "object" || note === null) return false;
+  if (
+    Number.isSafeInteger(note.id) === false ||
+    typeof note.title !== "string" ||
+    typeof note.content !== "string" ||
+    Array.isArray(note.tasks) === false
+  ) {
+    return false;
+  }
+
+  return note.tasks.every(
+    (task) =>
+      typeof task === "object" &&
+      task !== null &&
+      Number.isSafeInteger(task.id) &&
+      task.noteId === note.id &&
+      typeof task.taskName === "string" &&
+      (typeof task.completed === "boolean" || task.completed === null),
+  );
+}
 
 function NoteDetails({ id }) {
   const [result, setResult] = useState(null);
@@ -278,6 +232,9 @@ function NoteDetails({ id }) {
         if (!response.ok) throw new Error(`Failed request: ${response.status}`);
 
         const { data } = await response.json();
+        if (isValidNote(data) === false) {
+          throw new Error("Invalid note details.");
+        }
         if (!controller.signal.aborted) setResult({ note: data });
       } catch {
         if (!controller.signal.aborted) {

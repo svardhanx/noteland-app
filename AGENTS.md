@@ -179,6 +179,8 @@ function calculateTotal(items) {
 
 ## 6. JavaScript and React
 
+-   Always use React Hook Form's `Controller` for form fields. Do not
+    use `register` directly.
 -   Prefer plain JavaScript functions for reusable logic.
 -   Prefer pure functions when practical.
 -   Do not create React custom hooks for logic that can be handled by a
