@@ -6,6 +6,7 @@ import {
   getNoteById as getNoteByIdService,
   createNote as createNoteService,
   updateNote as updateNoteService,
+  setNotePinned as setNotePinnedService,
   deleteNote as deleteNoteService,
 } from "../services/notesService.js";
 
@@ -71,6 +72,17 @@ export const updateNote = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(new ApiResponse(200, note, "Note successfully updated."));
+});
+
+export const setNotePinned = asyncHandler(async (req, res) => {
+  const note = await setNotePinnedService({
+    noteId: req.params.noteId,
+    userId: req.user.id,
+    pinned: req.body?.pinned,
+  });
+
+  const message = note.pinned === true ? "Note pinned." : "Note unpinned.";
+  return res.status(200).json(new ApiResponse(200, note, message));
 });
 
 export const deleteNote = asyncHandler(async (req, res) => {

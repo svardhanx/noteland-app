@@ -10,6 +10,7 @@ export const apiEndPoints = Object.freeze({
   GET_NOTE: `${API_BASE_URL}/notes/`,
   CREATE_NOTE: `${API_BASE_URL}/notes/`,
   UPDATE_NOTE: `${API_BASE_URL}/notes/`,
+  PIN_NOTE: `${API_BASE_URL}/notes/`,
   DELETE_NOTE: `${API_BASE_URL}/notes/`,
   CREATE_TASK: `${API_BASE_URL}/notes/`,
   UPDATE_TASK: `${API_BASE_URL}/notes/`,

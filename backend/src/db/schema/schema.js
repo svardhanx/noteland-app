@@ -15,6 +15,7 @@ export const notes = sqliteTable("notes", {
   id: integer().primaryKey({ autoIncrement: true }),
   title: text().notNull(),
   content: text().notNull(),
+  pinned: integer({ mode: "boolean" }).notNull().default(false),
   userId: integer("user_id").references(() => users.id, {
     onDelete: "cascade",
   }),

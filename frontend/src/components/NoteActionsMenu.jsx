@@ -1,10 +1,24 @@
 import { useState } from "react";
 import { IconButton, ListItemIcon, Menu, MenuItem } from "@mui/material";
-import { Edit, EllipsisVertical, ListPlus, Trash2 } from "lucide-react";
+import {
+  Edit,
+  EllipsisVertical,
+  ListPlus,
+  Pin,
+  PinOff,
+  Trash2,
+} from "lucide-react";
 import PropTypes from "prop-types";
 import { useNotesStore } from "../store/notesStore";
 
-export default function NoteActionsMenu({ onEdit, onDelete, isDeleting }) {
+export default function NoteActionsMenu({
+  onEdit,
+  onDelete,
+  onTogglePin,
+  pinned,
+  isPinning,
+  isDeleting,
+}) {
   const [anchor, setAnchor] = useState(null);
   const setOpenTaskDialog = useNotesStore((s) => s.setOpenTaskDialog);
   const isOpen = anchor !== null;
@@ -66,6 +80,18 @@ export default function NoteActionsMenu({ onEdit, onDelete, isDeleting }) {
           Edit Note
         </MenuItem>
         <MenuItem
+          disabled={isPinning}
+          onClick={() => {
+            setAnchor(null);
+            onTogglePin();
+          }}
+        >
+          <ListItemIcon>
+            {pinned === true ? <PinOff size={18} /> : <Pin size={18} />}
+          </ListItemIcon>
+          {pinned === true ? "Unpin Note" : "Pin Note"}
+        </MenuItem>
+        <MenuItem
           onClick={() => {
             setAnchor(null);
             onDelete();
@@ -85,5 +111,8 @@ export default function NoteActionsMenu({ onEdit, onDelete, isDeleting }) {
 NoteActionsMenu.propTypes = {
   onEdit: PropTypes.func.isRequired,
   onDelete: PropTypes.func.isRequired,
+  onTogglePin: PropTypes.func.isRequired,
+  pinned: PropTypes.bool.isRequired,
+  isPinning: PropTypes.bool.isRequired,
   isDeleting: PropTypes.bool.isRequired,
 };

@@ -12,6 +12,7 @@ import TaskManager from "./TaskManager";
 import { apiEndPoints } from "../utils/apiEndpoints";
 import { NOTE_VIEW_KINDS } from "../utils/constants";
 import { useMutation } from "../hooks/use-mutation";
+import { usePinNote } from "../hooks/use-pin-note";
 import { useNotesStore } from "../store/notesStore";
 
 const NoteView = ({ note, refreshNote }) => {
@@ -22,6 +23,7 @@ const NoteView = ({ note, refreshNote }) => {
   const setOpenActionItemPopup = useNotesStore((s) => s.setOpenActionItemPopup);
   const setActionItemHelperData = useNotesStore((s) => s.setActionItemHelperData);
   const deleteMutation = useMutation();
+  const { setPinned, isPinning } = usePinNote(refreshNote);
 
   /**
    * Deletes the current note and returns to the notes list.
@@ -90,6 +92,9 @@ const NoteView = ({ note, refreshNote }) => {
             <NoteActionsMenu
               onEdit={() => setNoteViewKind(NOTE_VIEW_KINDS.EDIT)}
               onDelete={confirmDeleteNote}
+              onTogglePin={() => setPinned(note.id, note.pinned === false)}
+              pinned={note.pinned}
+              isPinning={isPinning}
               isDeleting={deleteMutation.isLoading}
             />
           </div>
@@ -191,6 +196,7 @@ function isValidNote(note) {
     Number.isSafeInteger(note.id) === false ||
     typeof note.title !== "string" ||
     typeof note.content !== "string" ||
+    typeof note.pinned !== "boolean" ||
     Array.isArray(note.tasks) === false
   ) {
     return false;

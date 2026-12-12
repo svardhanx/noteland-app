@@ -14,7 +14,21 @@ async function requestNotes({ search, signal }) {
   if (!response.ok) throw new Error(`Failed request: ${response.status}`);
 
   const result = await response.json();
-  if (!result.success) throw new Error(result.message);
+  if (result?.success !== true || Array.isArray(result.data) === false) {
+    throw new Error("Invalid notes response.");
+  }
+  const hasInvalidNote = result.data.some(
+    (note) =>
+      note === null ||
+      typeof note !== "object" ||
+      Number.isSafeInteger(note.id) === false ||
+      typeof note.title !== "string" ||
+      typeof note.content !== "string" ||
+      typeof note.pinned !== "boolean",
+  );
+  if (hasInvalidNote === true) {
+    throw new Error("Invalid note in list response.");
+  }
   return result.data;
 }
 
@@ -97,7 +111,11 @@ const NotesList = () => {
           data-component="all-notes"
         >
           {notes.map((note) => (
-            <NoteCard key={note?.id} note={note} />
+            <NoteCard
+              key={note.id}
+              note={note}
+              onPinSaved={() => setListRevision((revision) => revision + 1)}
+            />
           ))}
         </div>
       ) : loading ? (
