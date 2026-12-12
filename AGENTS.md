@@ -334,6 +334,17 @@ Review the implementation and ask:
 -   Do not claim completion without verifying the result to the extent
     practical.
 
+## 14. Mobile Responsiveness
+
+-   Make every new or changed user interface work on narrow mobile
+    screens and desktop layouts.
+-   Keep content and controls within the viewport. Let text and actions
+    wrap or stack when space is limited.
+-   Keep primary controls easy to tap and make actions accessible on
+    touchscreens without requiring hover.
+-   Verify the affected flows on both a narrow touch viewport and a
+    desktop viewport before finishing.
+
 ## Final Rule
 
 **Prefer the simplest correct implementation that is explicit, readable,

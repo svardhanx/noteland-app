@@ -15,7 +15,7 @@ export default function NoteCard({ note, onPinSaved }) {
         className="flex h-32 w-full flex-col gap-2 rounded-md bg-white py-4"
         to={`/note/${note.id}`}
       >
-        <p className="truncate px-11 text-center font-semibold text-black underline">
+        <p className="truncate px-13 text-center font-semibold text-black underline">
           {note.title}
         </p>
         <Divider />
@@ -29,9 +29,9 @@ export default function NoteCard({ note, onPinSaved }) {
         title={action}
         disabled={isPinning}
         onClick={() => setPinned(note.id, note.pinned === false)}
-        className={`group/pin absolute top-1.5 right-1.5 grid size-10 cursor-pointer place-items-center rounded-md text-heading hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 ${
+        className={`group/pin absolute top-1.5 right-1.5 grid size-11 cursor-pointer place-items-center rounded-md text-heading hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 ${
           note.pinned === false
-            ? "pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100"
+            ? "pointer-fine:not-any-pointer-coarse:opacity-0 pointer-fine:not-any-pointer-coarse:group-hover:opacity-100 pointer-fine:not-any-pointer-coarse:group-focus-within:opacity-100"
             : ""
         }`}
       >

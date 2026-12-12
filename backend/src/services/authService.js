@@ -5,6 +5,7 @@ import {
   createUser as createUserRepository,
   getUserForLogin,
   setUserLoggedIn,
+  updateUserProfile,
 } from "../repositories/authRepository.js";
 
 export const register = async ({ name, email, password }) => {
@@ -74,4 +75,35 @@ export const logout = async (userId) => {
   }
 
   await setUserLoggedIn(userId, false);
+};
+
+/**
+ * Validates and saves the authenticated user's basic account details.
+ * @param {{userId: number, name: unknown, email: unknown}} details - User ID and submitted profile fields.
+ * @returns {Promise<{id: number, name: string, email: string}>} The saved profile.
+ * @throws {ApiError} When a field is invalid or the email is already in use.
+ */
+export const updateProfile = async ({ userId, name, email }) => {
+  if (typeof name !== "string" || name.trim() === "") {
+    throw new ApiError(400, "Name is required.");
+  }
+
+  if (
+    typeof email !== "string" ||
+    /^[^\s@]+@[^\s@]+$/.test(email.trim()) === false
+  ) {
+    throw new ApiError(400, "Enter a valid email address.");
+  }
+
+  const profile = await updateUserProfile({
+    userId,
+    name: name.trim(),
+    email: email.trim(),
+  });
+
+  if (profile === undefined) {
+    throw new ApiError(409, "The email is already in use.");
+  }
+
+  return profile;
 };

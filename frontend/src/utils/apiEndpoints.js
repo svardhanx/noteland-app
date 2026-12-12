@@ -1,6 +1,7 @@
 import { API_BASE_URL } from "./constants";
 
 export const apiEndPoints = Object.freeze({
+  SESSION: `${API_BASE_URL}/auth/session`,
   ME: `${API_BASE_URL}/auth/me`,
   GET_USER: `${API_BASE_URL}/auth/user`,
   LOGIN: `${API_BASE_URL}/auth/login`,

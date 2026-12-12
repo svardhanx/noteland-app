@@ -17,20 +17,26 @@ export const useAuthStore = create((set) => ({
 
   initializeAuth: async () => {
     try {
-      const res = await fetch(apiEndPoints.ME, { credentials: "include" });
+      const res = await fetch(apiEndPoints.SESSION, { credentials: "include" });
 
-      if (!res.ok) {
+      if (res.ok === false) {
+        throw new Error(`Session request failed (${res.status}).`);
+      }
+
+      const result = await res.json();
+      if (result?.success !== true) throw new Error("Invalid session response.");
+
+      const session = result.data;
+      if (session === null) {
         set({ user: null, userLoggedIn: false });
         return;
       }
 
-      const data = await res.json();
-
-      if (data.success && data.data) {
-        set({ user: data.user, userLoggedIn: true });
-      } else {
-        set({ user: null, userLoggedIn: false });
+      if (typeof session !== "object" || Number.isSafeInteger(session.id) === false) {
+        throw new Error("Invalid session account.");
       }
+
+      set({ user: { id: session.id }, userLoggedIn: true });
     } catch (err) {
       console.error("Error initializing authentication", err);
       set({ user: null, userLoggedIn: false });

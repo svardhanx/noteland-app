@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router";
 import NoteView from "./NoteView";
 import AllNotes from "./AllNotes";
+import Profile from "./Profile";
 import { useAuthStore } from "../store/authStore";
 
 const MainSection = () => {
@@ -13,6 +14,10 @@ const MainSection = () => {
     >
       <Routes>
         <Route path="/" element={<AllNotes />} />
+        <Route
+          path="/profile"
+          element={userLoggedIn ? <Profile /> : <Navigate to="/" replace />}
+        />
         <Route
           path="/note/:id"
           element={userLoggedIn ? <NoteView /> : <AllNotes />}
