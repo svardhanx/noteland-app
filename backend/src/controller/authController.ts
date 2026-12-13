@@ -1,4 +1,7 @@
 import jwt from "jsonwebtoken";
+import type { CookieOptions } from "express";
+import { authenticatedUser, readFields } from "../utils/http.js";
+import type { UserProfile, VerifiedUser } from "../repositories/authRepository.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import { getUserFromToken } from "../middleware/authMiddleware.js";
@@ -7,16 +10,19 @@ import {
   login as loginService,
   logout as logoutService,
   updateProfile,
+  type SignedInUser,
 } from "../services/authService.js";
 
-const options = {
+type Session = Pick<VerifiedUser, "id"> | null;
+
+const options: CookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
   sameSite: "lax",
 };
 
-export const registerController = asyncHandler(async (req, res) => {
-  const { name, email, password } = req.body;
+export const registerController = asyncHandler<ApiResponse<VerifiedUser>>(async (req, res) => {
+  const { name, email, password } = readFields(req.body, "name");
 
   const user = await registerService({
     name,
@@ -35,8 +41,8 @@ export const registerController = asyncHandler(async (req, res) => {
     );
 });
 
-export const loginController = asyncHandler(async (req, res) => {
-  const { email, password } = req.body;
+export const loginController = asyncHandler<ApiResponse<SignedInUser>>(async (req, res) => {
+  const { email, password } = readFields(req.body, "email");
 
   const { token, user } = await loginService({
     email,
@@ -49,8 +55,8 @@ export const loginController = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, user, "Login successful."));
 });
 
-export const logoutController = asyncHandler(async (req, res) => {
-  await logoutService(req.user.id);
+export const logoutController = asyncHandler<ApiResponse<null>>(async (req, res) => {
+  await logoutService(authenticatedUser(req).id);
 
   return res
     .status(200)
@@ -64,9 +70,9 @@ export const logoutController = asyncHandler(async (req, res) => {
  * @param {import("express").Response} res - Response to receive the session state.
  * @returns {Promise<import("express").Response>} The session response.
  */
-export const sessionController = asyncHandler(async (req, res) => {
-  const token = req.cookies.noteland_token;
-  let session = null;
+export const sessionController = asyncHandler<ApiResponse<Session>>(async (req, res) => {
+  const token = readFields(req.cookies).noteland_token;
+  let session: Session = null;
 
   if (typeof token === "string" && token !== "") {
     try {
@@ -80,17 +86,18 @@ export const sessionController = asyncHandler(async (req, res) => {
   return res.set("Cache-Control", "no-store").json(new ApiResponse(200, session));
 });
 
-export const meController = asyncHandler(async (req, res) => {
+export const meController = asyncHandler<ApiResponse<SignedInUser>>((req, res) => {
+  const user = authenticatedUser(req);
   return res.status(200).json(
     new ApiResponse(
       200,
       {
-        id: req.user.id,
-        name: req.user.name,
-        email: req.user.email,
-        isLoggedIn: Boolean(req.user.isLoggedIn),
-        createdAt: req.user.createdAt,
-        updatedAt: req.user.updatedAt,
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        isLoggedIn: Boolean(user.isLoggedIn),
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
       },
       "Authenticated user fetched successfully.",
     ),
@@ -103,11 +110,12 @@ export const meController = asyncHandler(async (req, res) => {
  * @param {import("express").Response} res - Response to receive the saved profile.
  * @returns {Promise<import("express").Response>} The profile response.
  */
-export const updateProfileController = asyncHandler(async (req, res) => {
+export const updateProfileController = asyncHandler<ApiResponse<UserProfile>>(async (req, res) => {
+  const { name, email } = readFields(req.body);
   const profile = await updateProfile({
-    userId: req.user.id,
-    name: req.body?.name,
-    email: req.body?.email,
+    userId: authenticatedUser(req).id,
+    name,
+    email,
   });
 
   return res.status(200).json(new ApiResponse(200, profile, "Profile updated."));

@@ -5,11 +5,18 @@ import {
   updateNote as updateNoteRepository,
   setNotePinned as setNotePinnedRepository,
   deleteNote as deleteNoteRepository,
+  type Note,
+  type NotePin,
+  type NoteWithTasks,
 } from "../repositories/notesRepository.js";
+import { textParameter } from "../db/textParameter.js";
 import ApiError from "../utils/ApiError.js";
 
-export const getAllUserNotes = async (userId, search) => {
-  if (!userId) {
+type NoteOwner = { noteId: string; userId: number };
+type NoteInput = { title: unknown; content: unknown };
+
+export const getAllUserNotes = async (userId: number, search: string): Promise<NoteWithTasks[]> => {
+  if (Boolean(userId) === false) {
     throw new ApiError(
       401,
       "Unauthorized. You're not allowed to view your notes.",
@@ -24,7 +31,7 @@ export const getAllUserNotes = async (userId, search) => {
  * @returns {number} The validated ID.
  * @throws {ApiError} If the ID cannot identify a note.
  */
-function parseNoteId(noteId) {
+function parseNoteId(noteId: string): number {
   if (typeof noteId !== "string" || /^\d+$/.test(noteId) === false) {
     throw new ApiError(400, "Invalid note ID.");
   }
@@ -36,15 +43,15 @@ function parseNoteId(noteId) {
   return id;
 }
 
-export const getNoteById = async ({ noteId, userId }) => {
+export const getNoteById = async ({ noteId, userId }: NoteOwner): Promise<NoteWithTasks> => {
   const note = await getByIdForUser({ noteId: parseNoteId(noteId), userId });
-  if (!note) throw new ApiError(404, "Note not found.");
+  if (note === undefined) throw new ApiError(404, "Note not found.");
 
   return note;
 };
 
-export const createNote = async ({ userId, title, content }) => {
-  if (!userId) {
+export const createNote = async ({ userId, title, content }: Omit<NoteOwner, "noteId"> & NoteInput): Promise<Note> => {
+  if (Boolean(userId) === false) {
     throw new ApiError(
       401,
       "Unauthorized. You're not allowed to create a note.",
@@ -52,12 +59,12 @@ export const createNote = async ({ userId, title, content }) => {
   }
 
   const note = await createNoteRepository({
-    title,
-    content,
+    title: textParameter(title),
+    content: textParameter(content),
     userId,
   });
 
-  if (!note) {
+  if (note === undefined) {
     throw new ApiError(
       500,
       "Unable to save the note in our database. Please try again.",
@@ -67,26 +74,26 @@ export const createNote = async ({ userId, title, content }) => {
   return note;
 };
 
-export const updateNote = async ({ noteId, userId, title, content }) => {
-  if (!userId) {
+export const updateNote = async ({ noteId, userId, title, content }: NoteOwner & NoteInput): Promise<Note> => {
+  if (Boolean(userId) === false) {
     throw new ApiError(
       401,
       "Unauthorized. You're not allowed to update a note.",
     );
   }
 
-  if (!noteId) {
+  if (noteId === "") {
     throw new ApiError(400, "Note ID is required.");
   }
 
   const note = await updateNoteRepository({
     noteId,
     userId,
-    title,
-    content,
+    title: textParameter(title),
+    content: textParameter(content),
   });
 
-  if (!note) {
+  if (note === undefined) {
     throw new ApiError(
       404,
       "Note not found or you're not authorized to update it.",
@@ -102,7 +109,7 @@ export const updateNote = async ({ noteId, userId, title, content }) => {
  * @returns {Promise<{id: number, pinned: boolean}>} The saved pin state.
  * @throws {ApiError} For invalid input or when the user does not own the note.
  */
-export const setNotePinned = async ({ noteId, userId, pinned }) => {
+export const setNotePinned = async ({ noteId, userId, pinned }: NoteOwner & { pinned: unknown }): Promise<NotePin> => {
   const id = parseNoteId(noteId);
   if (typeof pinned !== "boolean") {
     throw new ApiError(400, "Pinned must be a boolean.");
@@ -114,15 +121,15 @@ export const setNotePinned = async ({ noteId, userId, pinned }) => {
   return note;
 };
 
-export const deleteNote = async ({ noteId, userId }) => {
-  if (!userId) {
+export const deleteNote = async ({ noteId, userId }: NoteOwner): Promise<Note> => {
+  if (Boolean(userId) === false) {
     throw new ApiError(
       401,
       "Unauthorized. You're not allowed to delete a note.",
     );
   }
 
-  if (!noteId) {
+  if (noteId === "") {
     throw new ApiError(400, "Note ID is required.");
   }
 
@@ -131,7 +138,7 @@ export const deleteNote = async ({ noteId, userId }) => {
     userId,
   });
 
-  if (!deletedNote) {
+  if (deletedNote === undefined) {
     throw new ApiError(
       404,
       "Note not found or you're not authorized to delete it.",
