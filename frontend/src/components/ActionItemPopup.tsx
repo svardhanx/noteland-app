@@ -20,12 +20,12 @@ export default function ActionItemPopup() {
 
   const isPending = actionItemHelperData?.isPending;
 
-  function handleClose() {
+  function handleClose(): void {
     if (isPending) return;
     setOpenActionItemPopup(false);
   }
 
-  function handleClick() {
+  function handleClick(): void {
     if (fn === undefined || fn === null) return;
 
     if (fn && typeof fn !== "function") {

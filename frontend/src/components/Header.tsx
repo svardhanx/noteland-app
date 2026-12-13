@@ -7,29 +7,30 @@ import { CircleUserRound, LogIn, LogOut, UserRound } from "lucide-react";
 import { apiEndPoints } from "../utils/apiEndpoints";
 import { useMutation } from "../hooks/use-mutation";
 import { useAuthStore } from "../store/authStore";
+import { getMessage } from "../utils/response";
 
 export default function Header() {
   const userLoggedIn = useAuthStore((s) => s.userLoggedIn);
   const setOpenLoginComponent = useAuthStore((s) => s.setOpenLoginComponent);
   const logout = useAuthStore((s) => s.logout);
   const navigate = useNavigate();
-  const [profileAnchor, setProfileAnchor] = useState(null);
+  const [profileAnchor, setProfileAnchor] = useState<HTMLButtonElement | null>(null);
   const profileMenuOpen = profileAnchor !== null;
 
   const { mutate, isLoading } = useMutation();
 
-  async function handleUserLogOut() {
+  async function handleUserLogOut(): Promise<void> {
     try {
       const url = apiEndPoints.LOGOUT;
 
       const result = await mutate(url, null, "POST");
 
-      toast.success(result?.message);
+      toast.success(getMessage(result));
       logout();
       navigate("/", { replace: true });
     } catch (error) {
       console.error("Error occurred in handleUserLogOut:", error);
-      toast.error(`Error while logging out => ${error.message}`);
+      toast.error(`Error while logging out => ${getMessage(error)}`);
     }
   }
 

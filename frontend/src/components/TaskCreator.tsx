@@ -1,14 +1,17 @@
 import { toast } from "react-toastify";
-import PropTypes from "prop-types";
 import { Modal } from "@mui/material";
 import { Controller, useForm } from "react-hook-form";
-import FieldError from "./Common/FieldError.jsx";
-import { useMutation } from "../hooks/use-mutation.jsx";
-import { apiEndPoints } from "../utils/apiEndpoints.js";
-import Button from "../ui/button.jsx";
-import { useNotesStore } from "../store/notesStore.js";
+import FieldError from "./Common/FieldError";
+import { useMutation } from "../hooks/use-mutation";
+import { apiEndPoints } from "../utils/apiEndpoints";
+import Button from "../ui/button";
+import { useNotesStore } from "../store/notesStore";
+import { getMessage } from "../utils/response";
 
-const TaskCreator = ({ noteId, refreshNote }) => {
+type TaskCreatorProps = { noteId: number; refreshNote: () => void };
+type TaskFields = { taskName: string };
+
+const TaskCreator = ({ noteId, refreshNote }: TaskCreatorProps) => {
   const openTaskDialog = useNotesStore((s) => s.openTaskDialog);
   const setOpenTaskDialog = useNotesStore((s) => s.setOpenTaskDialog);
 
@@ -17,27 +20,27 @@ const TaskCreator = ({ noteId, refreshNote }) => {
     handleSubmit,
     formState: { errors },
     reset,
-  } = useForm({ defaultValues: { taskName: "" } });
+  } = useForm<TaskFields>({ defaultValues: { taskName: "" } });
 
   const taskMutation = useMutation();
 
-  async function handleCreateTaskSubmission(formdata) {
+  async function handleCreateTaskSubmission(formdata: TaskFields): Promise<void> {
     const url = `${apiEndPoints.CREATE_TASK}${noteId}/tasks`;
 
     try {
       const result = await taskMutation.mutate(url, formdata, "POST");
 
-      toast.success(result?.message);
+      toast.success(getMessage(result));
 
       refreshNote();
       handleClose();
     } catch (error) {
-      console.error("Error while creating task: ", error.message);
+      console.error("Error while creating task: ", getMessage(error));
       toast.error("Error while creating task");
     }
   }
 
-  function handleClose() {
+  function handleClose(): void {
     setOpenTaskDialog(false);
     reset();
   }
@@ -88,11 +91,6 @@ const TaskCreator = ({ noteId, refreshNote }) => {
       </form>
     </Modal>
   );
-};
-
-TaskCreator.propTypes = {
-  noteId: PropTypes.number.isRequired,
-  refreshNote: PropTypes.func.isRequired,
 };
 
 export default TaskCreator;

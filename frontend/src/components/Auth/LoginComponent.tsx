@@ -1,63 +1,80 @@
-import { Modal } from "@mui/material";
 import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
 import Button from "../../ui/button";
-import { useAuthStore } from "../../store/authStore";
+import { apiEndPoints } from "../../utils/apiEndpoints";
+import { Modal } from "@mui/material";
 import { Controller, useForm } from "react-hook-form";
 import FieldError from "../Common/FieldError";
 import { useMutation } from "../../hooks/use-mutation";
-import { toast } from "react-toastify";
-import { apiEndPoints } from "../../utils/apiEndpoints";
+import { useAuthStore } from "../../store/authStore";
+import type { LoginUser } from "../../types";
+import { getMessage, isRecord } from "../../utils/response";
+
+type LoginFields = { email: string; password: string };
 
 const defaultValues = {
-  name: "",
   email: "",
   password: "",
 };
 
-export default function SignUpComponent() {
-  const openSignUpComponent = useAuthStore((s) => s.openSignUpComponent);
+/**
+ * Checks a top-level login user when the response provides one.
+ * @param value - The top-level user field in the login response.
+ * @returns Whether it matches the public login account fields.
+ */
+function isLoginUser(value: unknown): value is LoginUser {
+  return (
+    isRecord(value) &&
+    typeof value.id === "number" &&
+    Number.isSafeInteger(value.id) &&
+    typeof value.name === "string" &&
+    typeof value.email === "string" &&
+    typeof value.isLoggedIn === "boolean" &&
+    (typeof value.createdAt === "string" || value.createdAt === null) &&
+    (typeof value.updatedAt === "string" || value.updatedAt === null)
+  );
+}
 
-  const setOpenSignUpComponent = useAuthStore((s) => s.setOpenSignUpComponent);
-
+export default function LoginComponent() {
+  const openLoginComponent = useAuthStore((s) => s.openLoginComponent);
   const setOpenLoginComponent = useAuthStore((s) => s.setOpenLoginComponent);
+  const setOpenSignUpComponent = useAuthStore((s) => s.setOpenSignUpComponent);
+  const setUser = useAuthStore((s) => s.setUser);
+  const setUserLoggedIn = useAuthStore((s) => s.setUserLoggedIn);
+
+  const {
+    control,
+    reset,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginFields>({ defaultValues });
 
   const [showPassword, setShowPassword] = useState(false);
 
   const { mutate, error: mutationError, isLoading } = useMutation();
 
-  const {
-    control,
-    formState: { errors },
-    handleSubmit,
-    reset,
-  } = useForm({ defaultValues });
-
-  async function handleRegister(payload) {
+  async function handleFormSubmit(payload: LoginFields): Promise<void> {
     try {
-      const url = apiEndPoints.REGISTER;
+      const url = apiEndPoints.LOGIN;
 
       const result = await mutate(url, payload, "POST");
 
-      toast.success(result?.message);
-
-      setOpenSignUpComponent(false);
-
-      setOpenLoginComponent(true);
-
+      toast.success(getMessage(result));
+      const user = isRecord(result) ? result.user : undefined;
+      setUser(user === null || isLoginUser(user) ? user : undefined);
+      setUserLoggedIn(true);
+      setOpenLoginComponent(false);
       reset();
     } catch (error) {
-      console.error("Error occurred when submitting register request:", error);
+      console.error("Error occurred when submitting login request:", error);
       toast.error(
-        error.message ||
-          mutationError ||
-          "Registration failed. Please try again...",
+        getMessage(error) || mutationError || "Login failed. Please try again...",
       );
     }
   }
 
-  function handleClose() {
-    setOpenSignUpComponent(false);
-    reset(defaultValues);
+  function handleClose(): void {
+    setOpenLoginComponent(false);
   }
 
   useEffect(() => {
@@ -68,42 +85,15 @@ export default function SignUpComponent() {
 
   return (
     <Modal
-      open={openSignUpComponent}
+      open={openLoginComponent}
       onClose={handleClose}
       className="flex items-center justify-center"
     >
       <form
-        className="bg-white flex flex-col items-center justify-center p-3 md:p-4 gap-3 rounded-md mx-3 md:mx-0 w-full md:w-1/2 lg:w-2/5"
-        onSubmit={handleSubmit(handleRegister)}
+        className="bg-white flex flex-col items-center justify-center p-3 md:p-4 gap-3 rounded-md w-full mx-3 md:mx-0 md:w-1/2 lg:w-2/5"
+        onSubmit={handleSubmit(handleFormSubmit)}
       >
-        <h2 className="text-heading text-xl font-bold">Register</h2>
-
-        <Controller
-          control={control}
-          name="name"
-          rules={{
-            required: "Name is required",
-          }}
-          render={({ field }) => {
-            return (
-              <div className="flex flex-col w-full gap-1">
-                <label htmlFor="name" className="text-base">
-                  Name:
-                </label>
-                <input
-                  {...field}
-                  type="text"
-                  id="name"
-                  className="w-full outline-0 p-2 md:p-4 rounded-md border-2 border-black"
-                  placeholder="Enter your name"
-                />
-                {errors?.name?.message && (
-                  <FieldError message={errors?.name?.message} />
-                )}
-              </div>
-            );
-          }}
-        />
+        <h2 className="text-heading text-xl font-bold">Login to continue</h2>
 
         <Controller
           control={control}
@@ -176,16 +166,16 @@ export default function SignUpComponent() {
           <label htmlFor="show-password">Show password</label>
         </div>
 
-        <p className="text-sm">
-          Already have an account?{" "}
+        <p className="flex items-center gap-1">
+          <span>Need an account?</span>
           <span
             className="cursor-pointer underline text-info"
             onClick={() => {
-              setOpenSignUpComponent(false);
-              setOpenLoginComponent(true);
+              setOpenLoginComponent(false);
+              setOpenSignUpComponent(true);
             }}
           >
-            Login!
+            Signup!
           </span>
         </p>
 
@@ -195,7 +185,7 @@ export default function SignUpComponent() {
           isLoading={isLoading}
           className="bg-info"
         >
-          Register
+          Login
         </Button>
       </form>
     </Modal>

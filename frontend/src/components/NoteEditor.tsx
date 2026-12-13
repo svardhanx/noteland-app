@@ -1,11 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Controller, useForm } from "react-hook-form";
-import PropTypes from "prop-types";
 import { toast } from "react-toastify";
 import Button from "../ui/button";
 import FieldError from "./Common/FieldError";
 import { apiEndPoints } from "../utils/apiEndpoints";
 import { useMutation } from "../hooks/use-mutation";
+import type { Note, NoteFields } from "../types";
+import { getMessage } from "../utils/response";
+
+type NoteEditorProps = {
+  note: Pick<Note, "id" | "title" | "content">;
+  onSaved: () => void;
+  onCancel: () => void;
+};
+
+type NoteEditorStyle = CSSProperties & { "--note-editor-viewport": string };
 
 const fieldClassName =
   "w-full rounded-lg bg-white px-3 py-2.5 leading-relaxed text-heading focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
@@ -15,14 +24,17 @@ const fieldClassName =
  * @param {{note: {id: number, title: string, content: string}, onSaved: Function, onCancel: Function}} props - Note and editor callbacks.
  * @returns {import("react").JSX.Element} The edit form.
  */
-export default function NoteEditor({ note, onSaved, onCancel }) {
-  const [viewportHeight, setViewportHeight] = useState(null);
+export default function NoteEditor({ note, onSaved, onCancel }: NoteEditorProps) {
+  const [viewportHeight, setViewportHeight] = useState<number | null>(null);
+  const viewportStyle: NoteEditorStyle | undefined = viewportHeight === null
+    ? undefined
+    : { "--note-editor-viewport": `${viewportHeight}px` };
   const { mutate, isLoading, error } = useMutation();
   const {
     control,
     handleSubmit,
     formState: { errors },
-  } = useForm({ defaultValues: { title: note.title, content: note.content } });
+  } = useForm<NoteFields>({ defaultValues: { title: note.title, content: note.content } });
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -32,9 +44,9 @@ export default function NoteEditor({ note, onSaved, onCancel }) {
      * Keeps the mobile form within the visible area when the keyboard opens.
      * @returns {void}
      */
-    function updateViewportHeight() {
+    const updateViewportHeight = (): void => {
       setViewportHeight(viewport.height);
-    }
+    };
 
     updateViewportHeight();
     viewport.addEventListener("resize", updateViewportHeight);
@@ -46,7 +58,7 @@ export default function NoteEditor({ note, onSaved, onCancel }) {
    * @param {{title: string, content: string}} fields - The edit form values.
    * @returns {Promise<void>}
    */
-  async function saveNote(fields) {
+  async function saveNote(fields: NoteFields): Promise<void> {
     if (isLoading === true) return;
 
     try {
@@ -55,7 +67,7 @@ export default function NoteEditor({ note, onSaved, onCancel }) {
         fields,
         "PUT",
       );
-      toast.success(result?.message);
+      toast.success(getMessage(result));
       onSaved();
     } catch (error) {
       console.error("Error updating the note", error);
@@ -67,11 +79,7 @@ export default function NoteEditor({ note, onSaved, onCancel }) {
       aria-labelledby="note-editor-heading"
       noValidate
       onSubmit={handleSubmit(saveNote)}
-      style={
-        viewportHeight === null
-          ? undefined
-          : { "--note-editor-viewport": `${viewportHeight}px` }
-      }
+      style={viewportStyle}
       className="flex h-[calc(var(--note-editor-viewport,100dvh)-3.5rem)] min-h-0 flex-col text-white md:h-auto"
     >
       <div className="min-h-0 space-y-5 overflow-y-auto px-4 pt-6 pb-4 sm:px-6 md:overflow-visible md:pt-10">
@@ -177,9 +185,3 @@ export default function NoteEditor({ note, onSaved, onCancel }) {
     </form>
   );
 }
-
-NoteEditor.propTypes = {
-  note: PropTypes.object.isRequired,
-  onSaved: PropTypes.func.isRequired,
-  onCancel: PropTypes.func.isRequired,
-};

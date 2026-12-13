@@ -1,10 +1,10 @@
 import { Divider } from "@mui/material";
 import { Pin, PinOff } from "lucide-react";
-import PropTypes from "prop-types";
 import { Link } from "react-router";
 import { usePinNote } from "../hooks/use-pin-note";
+import type { Note } from "../types";
 
-export default function NoteCard({ note, onPinSaved }) {
+export default function NoteCard({ note, onPinSaved }: { note: Note; onPinSaved: () => void }) {
   const { setPinned, isPinning } = usePinNote(onPinSaved);
 
   const action = note.pinned === true ? "Unpin note" : "Pin note";
@@ -60,8 +60,3 @@ export default function NoteCard({ note, onPinSaved }) {
     </div>
   );
 }
-
-NoteCard.propTypes = {
-  note: PropTypes.object.isRequired,
-  onPinSaved: PropTypes.func.isRequired,
-};

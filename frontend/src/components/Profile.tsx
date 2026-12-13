@@ -5,8 +5,12 @@ import Button from "../ui/button";
 import { apiEndPoints } from "../utils/apiEndpoints";
 import { useMutation } from "../hooks/use-mutation";
 import FieldError from "./Common/FieldError";
+import type { Profile as ProfileData, ProfileFields } from "../types";
+import { getMessage, isRecord } from "../utils/response";
 
-const profileFields = [
+type ProfileResult = { profile: ProfileData; error?: never } | { profile?: never; error: string };
+
+const profileFields: { name: keyof ProfileFields; label: string; type: string }[] = [
   { name: "name", label: "Name", type: "text" },
   { name: "email", label: "Email", type: "email" },
 ];
@@ -16,10 +20,10 @@ const profileFields = [
  * @param {unknown} profile - Profile data from the server.
  * @returns {boolean} Whether the data contains the required fields.
  */
-function isValidProfile(profile) {
+function isValidProfile(profile: unknown): profile is ProfileData {
   return (
-    typeof profile === "object" &&
-    profile !== null &&
+    isRecord(profile) &&
+    typeof profile.id === "number" &&
     Number.isSafeInteger(profile.id) &&
     typeof profile.name === "string" &&
     typeof profile.email === "string"
@@ -27,10 +31,10 @@ function isValidProfile(profile) {
 }
 
 export default function Profile() {
-  const [result, setResult] = useState(null);
+  const [result, setResult] = useState<ProfileResult | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const { mutate, isLoading: isSaving } = useMutation();
-  const { control, handleSubmit, reset } = useForm({
+  const { control, handleSubmit, reset } = useForm<ProfileFields>({
     defaultValues: { name: "", email: "" },
   });
 
@@ -41,7 +45,7 @@ export default function Profile() {
      * Loads the current profile and discards results after leaving the page.
      * @returns {Promise<void>}
      */
-    async function loadProfile() {
+    async function loadProfile(): Promise<void> {
       try {
         const response = await fetch(apiEndPoints.ME, {
           credentials: "include",
@@ -49,8 +53,8 @@ export default function Profile() {
         });
         if (response.ok === false) throw new Error("Profile request failed.");
 
-        const details = await response.json();
-        if (details?.success !== true || isValidProfile(details.data) === false) {
+        const details: unknown = await response.json();
+        if (!isRecord(details) || details.success !== true || !isValidProfile(details.data)) {
           throw new Error("Invalid profile details.");
         }
 
@@ -76,17 +80,17 @@ export default function Profile() {
    * @param {{name: string, email: string}} details - Edited form values.
    * @returns {Promise<void>}
    */
-  async function saveProfile(details) {
+  async function saveProfile(details: ProfileFields): Promise<void> {
     try {
       const saved = await mutate(apiEndPoints.ME, details, "PATCH");
-      if (saved?.success !== true || isValidProfile(saved.data) === false) {
+      if (!isRecord(saved) || saved.success !== true || !isValidProfile(saved.data)) {
         throw new Error("Invalid profile details.");
       }
       setResult({ profile: saved.data });
       setIsEditing(false);
       toast.success("Profile updated.");
     } catch (error) {
-      toast.error(error.message);
+      toast.error(getMessage(error));
     }
   }
 

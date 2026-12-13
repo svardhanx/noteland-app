@@ -1,13 +1,19 @@
 import { toast } from "react-toastify";
 import { apiEndPoints } from "../utils/apiEndpoints";
+import { isRecord } from "../utils/response";
 import { useMutation } from "./use-mutation";
+
+type PinMutation = {
+  setPinned: (id: number, pinned: boolean) => Promise<void>;
+  isPinning: boolean;
+};
 
 /**
  * Shares the pin mutation and refresh behavior between cards and the note view.
- * @param {Function} onSaved - Refreshes the notes after a successful change.
- * @returns {{setPinned: (id: number, pinned: boolean) => Promise<void>, isPinning: boolean}}
+ * @param onSaved - Refreshes the notes after a successful change.
+ * @returns The pin action and pending state.
  */
-export function usePinNote(onSaved) {
+export function usePinNote(onSaved: () => void): PinMutation {
   const { mutate, isLoading: isPinning } = useMutation();
 
   /**
@@ -16,7 +22,7 @@ export function usePinNote(onSaved) {
    * @param {boolean} pinned - The requested pin state.
    * @returns {Promise<void>}
    */
-  async function setPinned(id, pinned) {
+  async function setPinned(id: number, pinned: boolean): Promise<void> {
     if (isPinning === true) return;
 
     try {
@@ -26,8 +32,10 @@ export function usePinNote(onSaved) {
         "PATCH",
       );
       if (
-        result?.success !== true ||
-        result.data?.id !== id ||
+        !isRecord(result) ||
+        result.success !== true ||
+        !isRecord(result.data) ||
+        result.data.id !== id ||
         result.data.pinned !== pinned
       ) {
         throw new Error("Invalid pin response.");

@@ -18,8 +18,8 @@ This is the frontend for **Noteland**, a note-taking and task management web app
   - `context/` — React Context for global state management
   - `toasts/` — Toast notification logic and components
   - `assets/` — (currently empty)
-  - `App.jsx` — Main app component
-  - `main.jsx` — Entry point
+  - `App.tsx` — Main app component
+  - `main.tsx` — Entry point
   - `Styles folder`, `index.css` — Styles
 
 ## Getting Started
@@ -44,6 +44,7 @@ Set `VITE_BACKEND_URL` in a `.env` file to point to your backend API.
 - `npm run build` — Build for production
 - `npm run preview` — Preview production build
 - `npm run lint` — Run ESLint
+- `npm run typecheck` — Check application and Vite configuration types
 
 ## Dependencies
 

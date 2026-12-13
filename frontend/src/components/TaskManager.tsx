@@ -1,9 +1,9 @@
 import { Divider } from "@mui/material";
 import CompletedTasks from "./CompletedTasks";
 import CurrentTasks from "./CurrentTasks";
-import PropTypes from "prop-types";
+import type { Task } from "../types";
 
-const TaskManager = ({ tasks, refreshNote }) => {
+const TaskManager = ({ tasks, refreshNote }: { tasks: Task[]; refreshNote: () => void }) => {
   if (tasks.length === 0) {
     return <p className="text-white/80">No tasks yet.</p>;
   }
@@ -37,10 +37,5 @@ const TaskManager = ({ tasks, refreshNote }) => {
       )}
     </div>
   );
-};
-
-TaskManager.propTypes = {
-  tasks: PropTypes.array.isRequired,
-  refreshNote: PropTypes.func.isRequired,
 };
 export default TaskManager;

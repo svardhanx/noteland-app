@@ -1,7 +1,27 @@
 import { create } from "zustand";
+import type { LoginUser } from "../types";
 import { apiEndPoints } from "../utils/apiEndpoints";
+import { isRecord } from "../utils/response";
 
-export const useAuthStore = create((set) => ({
+type AuthUser = { id: number } | LoginUser | null | undefined;
+
+type AuthStore = {
+  user: AuthUser;
+  userLoggedIn: boolean;
+  authChecked: boolean;
+  authenticating: boolean;
+  openLoginComponent: boolean;
+  openSignUpComponent: boolean;
+  setAuthenticating: (value: boolean) => void;
+  setOpenLoginComponent: (value: boolean) => void;
+  setOpenSignUpComponent: (value: boolean) => void;
+  setUser: (value: AuthUser) => void;
+  setUserLoggedIn: (value: boolean) => void;
+  initializeAuth: () => Promise<void>;
+  logout: () => void;
+};
+
+export const useAuthStore = create<AuthStore>((set) => ({
   user: null,
   userLoggedIn: false,
   authChecked: false,
@@ -23,8 +43,10 @@ export const useAuthStore = create((set) => ({
         throw new Error(`Session request failed (${res.status}).`);
       }
 
-      const result = await res.json();
-      if (result?.success !== true) throw new Error("Invalid session response.");
+      const result: unknown = await res.json();
+      if (!isRecord(result) || result.success !== true) {
+        throw new Error("Invalid session response.");
+      }
 
       const session = result.data;
       if (session === null) {
@@ -32,7 +54,11 @@ export const useAuthStore = create((set) => ({
         return;
       }
 
-      if (typeof session !== "object" || Number.isSafeInteger(session.id) === false) {
+      if (
+        !isRecord(session) ||
+        typeof session.id !== "number" ||
+        Number.isSafeInteger(session.id) === false
+      ) {
         throw new Error("Invalid session account.");
       }
 

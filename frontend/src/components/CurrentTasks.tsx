@@ -1,12 +1,13 @@
-import PropTypes from "prop-types";
 import { toast } from "react-toastify";
 import { apiEndPoints } from "../utils/apiEndpoints";
 import { useMutation } from "../hooks/use-mutation";
+import type { Task } from "../types";
+import { getMessage } from "../utils/response";
 
-const CurrentTasks = ({ task, refreshNote }) => {
+const CurrentTasks = ({ task, refreshNote }: { task: Task; refreshNote: () => void }) => {
   const updateTaskMutation = useMutation();
 
-  async function handleTaskCompletion(id) {
+  async function handleTaskCompletion(id: number): Promise<void> {
     if (!id) {
       toast.error("Task ID not found..");
       return;
@@ -19,11 +20,11 @@ const CurrentTasks = ({ task, refreshNote }) => {
 
       const result = await updateTaskMutation.mutate(url, payload, "PATCH");
 
-      toast.success(result?.message);
+      toast.success(getMessage(result));
 
       refreshNote();
     } catch (error) {
-      console.error("Error while updating the task: ", error.message);
+      console.error("Error while updating the task: ", getMessage(error));
     }
   }
 
@@ -40,11 +41,6 @@ const CurrentTasks = ({ task, refreshNote }) => {
       <label className="text-white">{task?.taskName}</label>
     </div>
   );
-};
-
-CurrentTasks.propTypes = {
-  task: PropTypes.object,
-  refreshNote: PropTypes.func.isRequired,
 };
 
 export default CurrentTasks;

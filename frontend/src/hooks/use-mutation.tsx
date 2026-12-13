@@ -1,16 +1,38 @@
 import { useCallback, useState } from "react";
+import { getMessage, isRecord } from "../utils/response";
+
+type MutationBody = Record<string, string | number | boolean | null>;
+type MutationMethod = "POST" | "PUT" | "PATCH" | "DELETE";
+type MutationOptions = RequestInit & { timeout?: number };
+
+type MutationState = {
+  result: unknown;
+  error: string | null;
+  isLoading: boolean;
+  isSuccess: boolean;
+};
+
+type Mutation = MutationState & {
+  mutate: (
+    url: string | undefined,
+    body: MutationBody | null | undefined,
+    method: MutationMethod,
+    otherConfig?: MutationOptions,
+  ) => Promise<unknown>;
+  reset: () => void;
+};
 
 const headers = { "Content-Type": "application/json" };
 
-export function useMutation() {
-  const [state, setState] = useState({
+export function useMutation(): Mutation {
+  const [state, setState] = useState<MutationState>({
     result: null,
     error: null,
     isLoading: false,
     isSuccess: false,
   });
 
-  function reset() {
+  function reset(): void {
     setState({
       result: null,
       error: null,
@@ -20,7 +42,12 @@ export function useMutation() {
   }
 
   const mutate = useCallback(
-    async (url = "", body = null, method, otherConfig) => {
+    async (
+      url = "",
+      body: MutationBody | null = null,
+      method: MutationMethod,
+      otherConfig?: MutationOptions,
+    ): Promise<unknown> => {
       if (url === "") {
         throw new Error("url was empty");
       }
@@ -38,14 +65,14 @@ export function useMutation() {
         otherConfig?.timeout || TIMEOUT,
       );
 
-      const options = {
+      const options: RequestInit = {
         method,
         credentials: "include",
         signal: controller.signal,
         ...otherConfig,
       };
 
-      if (body) {
+      if (body !== null) {
         options.body = JSON.stringify(body);
         options.headers = { ...headers, ...otherConfig?.headers };
       }
@@ -63,11 +90,11 @@ export function useMutation() {
         clearTimeout(timer);
 
         if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.message || "Something went wrong");
+          const errorData: unknown = await response.json();
+          throw new Error(getMessage(errorData) || "Something went wrong");
         }
 
-        const data = await response.json();
+        const data: unknown = await response.json();
 
         setState({
           result: data,
@@ -80,9 +107,9 @@ export function useMutation() {
       } catch (error) {
         clearTimeout(timer);
 
-        let message = error.message || "Something went wrong";
+        let message = getMessage(error) || "Something went wrong";
 
-        if (error.name === "AbortError") {
+        if (isRecord(error) && error.name === "AbortError") {
           message = "Request timed out";
         }
 

@@ -1,5 +1,4 @@
-/* eslint-disable react/prop-types */
-import PropTypes from "prop-types";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import Spinner from "./spinner";
 import { cn } from "../utils/cn";
 
@@ -11,6 +10,14 @@ const variantClasses = {
   primary: "bg-primary",
 };
 
+type ButtonProps = Pick<ComponentPropsWithoutRef<"button">, "disabled" | "type" | "onClick" | "className"> & {
+  children?: ReactNode;
+  text?: string;
+  isLoading?: boolean;
+  variant?: keyof typeof variantClasses;
+  leftSection?: ReactNode;
+};
+
 export default function Button({
   children,
   isLoading,
@@ -20,7 +27,7 @@ export default function Button({
   type,
   leftSection,
   className,
-}) {
+}: ButtonProps) {
   const background = variantClasses[variant] || variantClasses.primary;
 
   return (
@@ -47,12 +54,3 @@ export default function Button({
     </button>
   );
 }
-
-Button.propTypes = {
-  children: PropTypes.node,
-  text: PropTypes.string,
-  isLoading: PropTypes.bool,
-  disabled: PropTypes.bool,
-  variant: PropTypes.oneOf(["primary", "error", "warning", "info", "success"]),
-  onClick: PropTypes.func,
-};

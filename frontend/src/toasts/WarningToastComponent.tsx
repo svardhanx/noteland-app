@@ -16,7 +16,6 @@ const WarningToastComponent = () => {
         draggable
         pauseOnHover
         theme="dark"
-        transitionBounce
       />
     </div>
   );

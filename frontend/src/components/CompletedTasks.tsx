@@ -1,13 +1,14 @@
 import { CircleCheck } from "lucide-react";
-import PropTypes from "prop-types";
 import { toast } from "react-toastify";
 import { apiEndPoints } from "../utils/apiEndpoints";
 import { useMutation } from "../hooks/use-mutation";
+import type { Task } from "../types";
+import { getMessage } from "../utils/response";
 
-const CompletedTasks = ({ task, refreshNote }) => {
+const CompletedTasks = ({ task, refreshNote }: { task: Task; refreshNote: () => void }) => {
   const updateTaskMutation = useMutation();
 
-  async function handleTaskCompletion(id) {
+  async function handleTaskCompletion(id: number): Promise<void> {
     if (!id) {
       toast.error("Task ID not found..");
       return;
@@ -20,11 +21,11 @@ const CompletedTasks = ({ task, refreshNote }) => {
 
       const result = await updateTaskMutation.mutate(url, payload, "PATCH");
 
-      toast.success(result?.message);
+      toast.success(getMessage(result));
 
       refreshNote();
     } catch (error) {
-      console.error("Error while updating the task: ", error.message);
+      console.error("Error while updating the task: ", getMessage(error));
     }
   }
 
@@ -38,11 +39,6 @@ const CompletedTasks = ({ task, refreshNote }) => {
       <span className="text-white line-through">{task?.taskName}</span>
     </div>
   );
-};
-
-CompletedTasks.propTypes = {
-  task: PropTypes.object,
-  refreshNote: PropTypes.func.isRequired,
 };
 
 export default CompletedTasks;

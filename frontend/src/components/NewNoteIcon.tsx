@@ -1,8 +1,7 @@
 import { Fab } from "@mui/material";
 import { Plus } from "lucide-react";
-import PropTypes from "prop-types";
 
-const NewNoteIcon = ({ onOpen }) => {
+const NewNoteIcon = ({ onOpen }: { onOpen: () => void }) => {
   return (
     <div className="fixed right-4 bottom-[clamp(2rem,5vh,5rem)]">
       <Fab
@@ -17,7 +16,5 @@ const NewNoteIcon = ({ onOpen }) => {
     </div>
   );
 };
-
-NewNoteIcon.propTypes = { onOpen: PropTypes.func.isRequired };
 
 export default NewNoteIcon;

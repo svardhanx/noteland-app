@@ -8,8 +8,16 @@ import {
   PinOff,
   Trash2,
 } from "lucide-react";
-import PropTypes from "prop-types";
 import { useNotesStore } from "../store/notesStore";
+
+type NoteActionsMenuProps = {
+  onEdit: () => void;
+  onDelete: () => void;
+  onTogglePin: () => void;
+  pinned: boolean;
+  isPinning: boolean;
+  isDeleting: boolean;
+};
 
 export default function NoteActionsMenu({
   onEdit,
@@ -18,8 +26,8 @@ export default function NoteActionsMenu({
   pinned,
   isPinning,
   isDeleting,
-}) {
-  const [anchor, setAnchor] = useState(null);
+}: NoteActionsMenuProps) {
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const setOpenTaskDialog = useNotesStore((s) => s.setOpenTaskDialog);
   const isOpen = anchor !== null;
 
@@ -107,12 +115,3 @@ export default function NoteActionsMenu({
     </>
   );
 }
-
-NoteActionsMenu.propTypes = {
-  onEdit: PropTypes.func.isRequired,
-  onDelete: PropTypes.func.isRequired,
-  onTogglePin: PropTypes.func.isRequired,
-  pinned: PropTypes.bool.isRequired,
-  isPinning: PropTypes.bool.isRequired,
-  isDeleting: PropTypes.bool.isRequired,
-};

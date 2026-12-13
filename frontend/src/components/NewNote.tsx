@@ -1,47 +1,54 @@
 import { toast } from "react-toastify";
-import PropTypes from "prop-types";
-import Button from "../ui/button.jsx";
+import Button from "../ui/button";
 import { Ban, Pen } from "lucide-react";
 import { Modal } from "@mui/material";
 import { Controller, useForm } from "react-hook-form";
-import { apiEndPoints } from "../utils/apiEndpoints.js";
-import { useMutation } from "../hooks/use-mutation.jsx";
+import { apiEndPoints } from "../utils/apiEndpoints";
+import { useMutation } from "../hooks/use-mutation";
+import type { NoteFields } from "../types";
+import { getMessage } from "../utils/response";
+
+type NewNoteProps = {
+  open: boolean;
+  onClose: () => void;
+  onCreated: () => void;
+};
 
 const defaultValues = {
   title: "",
   content: "",
 };
 
-const NewNote = ({ open, onClose, onCreated }) => {
+const NewNote = ({ open, onClose, onCreated }: NewNoteProps) => {
   const {
     control,
     formState: { errors },
     handleSubmit,
     reset,
-  } = useForm({ defaultValues });
+  } = useForm<NoteFields>({ defaultValues });
 
   const { mutate, isLoading } = useMutation();
 
-  const handleCreateNewNote = async (noteData) => {
+  const handleCreateNewNote = async (noteData: NoteFields): Promise<void> => {
     try {
       const result = await mutate(apiEndPoints.CREATE_NOTE, noteData, "POST");
 
-      toast.success(result?.message);
+      toast.success(getMessage(result));
 
       onCreated();
       handleClose();
     } catch (error) {
-      console.error("Error while creating a new note: ", error.message);
-      toast.error("Unable to create a new note: ", error.message);
+      console.error("Error while creating a new note: ", getMessage(error));
+      toast.error("Unable to create a new note: ");
     }
   };
 
-  function handleCancelNoteButton() {
+  function handleCancelNoteButton(): void {
     onClose();
     toast.info("Note cancelled.");
   }
 
-  function handleClose() {
+  function handleClose(): void {
     onClose();
     reset();
   }
@@ -91,8 +98,8 @@ const NewNote = ({ open, onClose, onCreated }) => {
                 <textarea
                   {...field}
                   id="input-content"
-                  rows="10"
-                  cols="30"
+                  rows={10}
+                  cols={30}
                   placeholder="Note description"
                   name="content"
                   className="border-0 border-b-2 border-b-black p-4 outline-0 w-3/5 resize-none whitespace-pre-wrap"
@@ -128,12 +135,6 @@ const NewNote = ({ open, onClose, onCreated }) => {
       </form>
     </Modal>
   );
-};
-
-NewNote.propTypes = {
-  open: PropTypes.bool.isRequired,
-  onClose: PropTypes.func.isRequired,
-  onCreated: PropTypes.func.isRequired,
 };
 
 export default NewNote;
