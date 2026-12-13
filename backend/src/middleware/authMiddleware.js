@@ -1,6 +1,17 @@
 import jwt from "jsonwebtoken";
 import { getUserById } from "../repositories/authRepository.js";
 
+/**
+ * Verifies a session token and looks up its account.
+ * @param {string} token - The signed session token.
+ * @returns {Promise<object | undefined>} The account, if it still exists.
+ * @throws {Error} If token verification or the account lookup fails.
+ */
+export async function getUserFromToken(token) {
+  const decodedToken = jwt.verify(token, process.env.TOKEN_SECRET);
+  return getUserById(decodedToken.id);
+}
+
 const verifyJWT = async (req, res, next) => {
   try {
     const incomingToken =
@@ -14,9 +25,7 @@ const verifyJWT = async (req, res, next) => {
         .json({ message: "Incoming token not found", success: false });
     }
 
-    const decodedToken = jwt.verify(incomingToken, process.env.TOKEN_SECRET);
-
-    const user = await getUserById(decodedToken.id);
+    const user = await getUserFromToken(incomingToken);
 
     if (!user)
       return res.status(401).json({

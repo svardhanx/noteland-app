@@ -19,6 +19,7 @@
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
     "react-hook-form": "^7.71.2",
+    "react-router": "^8.5.4",
     "react-toastify": "^10.0.6",
     "tailwind-merge": "^3.4.0",
     "tailwindcss": "^4.1.18",

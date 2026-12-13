@@ -7,7 +7,6 @@ import { Controller, useForm } from "react-hook-form";
 import FieldError from "../Common/FieldError";
 import { useMutation } from "../../hooks/use-mutation";
 import { useAuthStore } from "../../store/authStore";
-import { useNotesStore } from "../../store/notesStore";
 
 const defaultValues = {
   email: "",
@@ -20,7 +19,6 @@ export default function LoginComponent() {
   const setOpenSignUpComponent = useAuthStore((s) => s.setOpenSignUpComponent);
   const setUser = useAuthStore((s) => s.setUser);
   const setUserLoggedIn = useAuthStore((s) => s.setUserLoggedIn);
-  const fetchNotes = useNotesStore((s) => s.fetchNotes);
 
   const {
     control,
@@ -40,7 +38,6 @@ export default function LoginComponent() {
       const result = await mutate(url, payload, "POST");
 
       toast.success(result?.message);
-      fetchNotes();
       setUser(result?.user);
       setUserLoggedIn(true);
       setOpenLoginComponent(false);

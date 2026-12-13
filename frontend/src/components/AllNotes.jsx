@@ -1,15 +1,67 @@
 import { useEffect, useState } from "react";
 import NoteCard from "./NoteCard";
+import NewNote from "./NewNote";
+import NewNoteIcon from "./NewNoteIcon";
 import { Skeleton } from "@mui/material";
-import { requestNotes, useNotesStore } from "../store/notesStore";
 import { useAuthStore } from "../store/authStore";
+import { apiEndPoints } from "../utils/apiEndpoints";
+
+async function requestNotes({ search, signal }) {
+  const url = search
+    ? `${apiEndPoints.GET_USER_NOTES}?${new URLSearchParams({ search })}`
+    : apiEndPoints.GET_USER_NOTES;
+  const response = await fetch(url, { credentials: "include", signal });
+  if (!response.ok) throw new Error(`Failed request: ${response.status}`);
+
+  const result = await response.json();
+  if (result?.success !== true || Array.isArray(result.data) === false) {
+    throw new Error("Invalid notes response.");
+  }
+  const hasInvalidNote = result.data.some(
+    (note) =>
+      note === null ||
+      typeof note !== "object" ||
+      Number.isSafeInteger(note.id) === false ||
+      typeof note.title !== "string" ||
+      typeof note.content !== "string" ||
+      typeof note.pinned !== "boolean",
+  );
+  if (hasInvalidNote === true) {
+    throw new Error("Invalid note in list response.");
+  }
+  return result.data;
+}
 
 const NotesList = () => {
-  const allNotes = useNotesStore((s) => s.allNotes);
-  const notesLoading = useNotesStore((s) => s.notesLoading);
+  const [allNotes, setAllNotes] = useState([]);
+  const [notesLoading, setNotesLoading] = useState(true);
+  const [newNoteOpen, setNewNoteOpen] = useState(false);
+  const [listRevision, setListRevision] = useState(0);
   const [search, setSearch] = useState("");
   const [searchResult, setSearchResult] = useState(null);
   const query = search.trim();
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadNotes() {
+      setNotesLoading(true);
+      try {
+        const notes = await requestNotes({ signal: controller.signal });
+        if (!controller.signal.aborted) setAllNotes(notes);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error("Error fetching notes", error);
+          setAllNotes([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) setNotesLoading(false);
+      }
+    }
+
+    loadNotes();
+    return () => controller.abort();
+  }, [listRevision]);
 
   useEffect(() => {
     if (!query) return;
@@ -17,12 +69,11 @@ const NotesList = () => {
     const controller = new AbortController();
     const timeout = setTimeout(async () => {
       try {
-        const result = await requestNotes({
+        const notes = await requestNotes({
           search: query,
           signal: controller.signal,
         });
-        if (!result.success) throw new Error(result.message);
-        if (!controller.signal.aborted) setSearchResult({ notes: result.data });
+        if (!controller.signal.aborted) setSearchResult({ notes });
       } catch {
         if (!controller.signal.aborted) setSearchResult({ error: true });
       }
@@ -32,7 +83,7 @@ const NotesList = () => {
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [query, allNotes]);
+  }, [query, listRevision]);
 
   const notes = query ? searchResult?.notes : allNotes;
   const loading = query ? !searchResult : notesLoading;
@@ -60,7 +111,11 @@ const NotesList = () => {
           data-component="all-notes"
         >
           {notes.map((note) => (
-            <NoteCard key={note?.id} note={note} />
+            <NoteCard
+              key={note.id}
+              note={note}
+              onPinSaved={() => setListRevision((revision) => revision + 1)}
+            />
           ))}
         </div>
       ) : loading ? (
@@ -85,13 +140,19 @@ const NotesList = () => {
         </p>
       ) : (
         <div className="flex flex-col items-center justify-center gap-3 flex-auto">
-          <img src="./folder.png" alt="Folder Image" className="w-87 h-87" />
+          <img src="/folder.png" alt="Folder Image" className="w-87 h-87" />
           <h3 className="text-white">No notes found</h3>
           <p className="text-white">
             Add some notes by clicking the New Note Icon.
           </p>
         </div>
       )}
+      <NewNote
+        open={newNoteOpen}
+        onClose={() => setNewNoteOpen(false)}
+        onCreated={() => setListRevision((revision) => revision + 1)}
+      />
+      {!newNoteOpen && <NewNoteIcon onOpen={() => setNewNoteOpen(true)} />}
     </div>
   );
 };
@@ -102,7 +163,7 @@ const AllNotes = () => {
 
   return (
     <div className="flex flex-col gap-4 items-center justify-center w-full">
-      <img src="./folder.png" alt="Folder Image" className="w-87 h-87" />
+      <img src="/folder.png" alt="Folder Image" className="w-87 h-87" />
 
       <p className="text-white font-bold text-lg">Login to add notes.</p>
     </div>

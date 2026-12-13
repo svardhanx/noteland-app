@@ -1,6 +1,6 @@
 import db from "../db/db.js";
 import { notes } from "../db/schema/schema.js";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 export const existsForUser = async ({ noteId, userId }) => {
   const result = await db
@@ -29,9 +29,16 @@ export const getAllByUserId = async (userId, search = "") => {
             )
           : undefined,
       ),
+    orderBy: [desc(notes.pinned), asc(notes.id)],
     with: { tasks: true },
   });
 };
+
+export const getByIdForUser = ({ noteId, userId }) =>
+  db.query.notes.findFirst({
+    where: and(eq(notes.id, noteId), eq(notes.userId, userId)),
+    with: { tasks: true },
+  });
 
 export const createNote = async ({ title, content, userId }) => {
   const result = await db
@@ -54,6 +61,21 @@ export const updateNote = async ({ noteId, userId, title, content }) => {
     .returning();
 
   return result[0];
+};
+
+/**
+ * Sets the pin flag for a note owned by the given user.
+ * @param {{noteId: number, userId: number, pinned: boolean}} values - Note, owner, and requested pin state.
+ * @returns {Promise<{id: number, pinned: boolean} | undefined>} The updated pin state, if the note belongs to the user.
+ */
+export const setNotePinned = async ({ noteId, userId, pinned }) => {
+  const [note] = await db
+    .update(notes)
+    .set({ pinned })
+    .where(and(eq(notes.id, noteId), eq(notes.userId, userId)))
+    .returning({ id: notes.id, pinned: notes.pinned });
+
+  return note;
 };
 
 export const deleteNote = async ({ noteId, userId }) => {

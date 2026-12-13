@@ -3,42 +3,34 @@ import CompletedTasks from "./CompletedTasks";
 import CurrentTasks from "./CurrentTasks";
 import PropTypes from "prop-types";
 
-const TaskManager = ({ tasks }) => {
-  const hasTasks = tasks?.length > 0;
+const TaskManager = ({ tasks, refreshNote }) => {
+  if (tasks.length === 0) {
+    return <p className="text-white/80">No tasks yet.</p>;
+  }
 
-  const pendingTasks = hasTasks ? tasks?.filter((task) => !task.completed) : [];
-
-  const completedTasks = hasTasks
-    ? tasks?.filter((task) => task.completed)
-    : [];
+  const pendingTasks = tasks.filter((task) => task.completed !== true);
+  const completedTasks = tasks.filter((task) => task.completed === true);
 
   return (
-    <div className="flex flex-col gap-2 py-2" data-component="task-manager">
-      <p className="text-white underline underline-offset-6 uppercase font-bold">
-        TASKS LISTS
-      </p>
-
-      {/* ONGOING TASKS */}
-      <p className="text-white text-base opacity-75">Your Pending Tasks</p>
-      {pendingTasks?.length > 0 ? (
+    <div className="flex flex-col gap-3" data-component="task-manager">
+      <h3 className="font-semibold text-white">Pending tasks</h3>
+      {pendingTasks.length > 0 ? (
         pendingTasks.map((task) => (
-          <div className="ongoing-tasks" key={task?.id}>
-            <CurrentTasks task={task} />
+          <div className="ongoing-tasks" key={task.id}>
+            <CurrentTasks task={task} refreshNote={refreshNote} />
           </div>
         ))
       ) : (
-        <p className="text-white opacity-75">No pending tasks. Create a task</p>
+        <p className="text-white/80">No pending tasks.</p>
       )}
 
-      <Divider color="white" variant="fullWidth" className="h-0.5" />
-
-      {/* COMPLETED TASKS */}
-      {completedTasks?.length > 0 && (
+      {completedTasks.length > 0 && (
         <>
-          <p className="text-white text-base opacity-75">Completed Tasks</p>
+          <Divider sx={{ borderColor: "rgba(255, 255, 255, 0.2)" }} />
+          <h3 className="font-semibold text-white">Completed tasks</h3>
           {completedTasks.map((task) => (
-            <div className="completed-tasks" key={task?.id}>
-              <CompletedTasks task={task} />
+            <div className="completed-tasks" key={task.id}>
+              <CompletedTasks task={task} refreshNote={refreshNote} />
             </div>
           ))}
         </>
@@ -48,6 +40,7 @@ const TaskManager = ({ tasks }) => {
 };
 
 TaskManager.propTypes = {
-  tasks: PropTypes.array,
+  tasks: PropTypes.array.isRequired,
+  refreshNote: PropTypes.func.isRequired,
 };
 export default TaskManager;

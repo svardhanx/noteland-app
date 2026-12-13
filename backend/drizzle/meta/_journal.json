@@ -15,6 +15,13 @@
       "when": 1795910400000,
       "tag": "0001_notes_search",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797061173063,
+      "tag": "0002_note_pins",
+      "breakpoints": true
     }
   ]
 }
