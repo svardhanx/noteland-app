@@ -51,6 +51,7 @@ export const loginController = asyncHandler<ApiResponse<SignedInUser>>(async (re
 
   return res
     .status(200)
+    .set("Cache-Control", "no-store")
     .cookie("noteland_token", token, options)
     .json(new ApiResponse(200, user, "Login successful."));
 });
@@ -60,6 +61,7 @@ export const logoutController = asyncHandler<ApiResponse<null>>(async (req, res)
 
   return res
     .status(200)
+    .set("Cache-Control", "no-store")
     .clearCookie("noteland_token", options)
     .json(new ApiResponse(200, null, "Logout successful."));
 });
@@ -88,7 +90,7 @@ export const sessionController = asyncHandler<ApiResponse<Session>>(async (req, 
 
 export const meController = asyncHandler<ApiResponse<SignedInUser>>((req, res) => {
   const user = authenticatedUser(req);
-  return res.status(200).json(
+  return res.status(200).set("Cache-Control", "no-store").json(
     new ApiResponse(
       200,
       {

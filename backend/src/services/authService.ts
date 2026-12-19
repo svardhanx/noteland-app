@@ -2,6 +2,7 @@ import argon2 from "argon2";
 import jwt from "jsonwebtoken";
 import ApiError from "../utils/ApiError.js";
 import { textParameter } from "../db/textParameter.js";
+import { legacySunset } from "./sessionTokens.js";
 import {
   createUser as createUserRepository,
   getUserForLogin,
@@ -38,10 +39,8 @@ export const register = async ({ name, email, password }: Credentials & { name: 
   return user;
 };
 
-export const login = async ({ email, password }: Credentials): Promise<{
-  token: string;
-  user: SignedInUser;
-}> => {
+/** Verifies a submitted email and password and returns the public account. */
+export const verifyCredentials = async ({ email, password }: Credentials): Promise<SignedInUser> => {
   if (Boolean(email) === false || Boolean(password) === false) {
     throw new ApiError(400, "Email address and password are required.");
   }
@@ -60,6 +59,24 @@ export const login = async ({ email, password }: Credentials): Promise<{
     throw new ApiError(401, "Invalid email or password.");
   }
 
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    createdAt: user.createdAt,
+    updatedAt: user.updatedAt,
+    isLoggedIn: true,
+  };
+};
+
+export const login = async (credentials: Credentials): Promise<{
+  token: string;
+  user: SignedInUser;
+}> => {
+  const sunset = legacySunset();
+  if (sunset !== null && sunset <= Date.now()) throw new ApiError(410, "Reload Noteland to sign in.");
+  const user = await verifyCredentials(credentials);
+
   // jsonwebtoken validates the raw environment values during signing.
   const token: unknown = Reflect.apply(jwt.sign, jwt, [
     {
@@ -75,17 +92,7 @@ export const login = async ({ email, password }: Credentials): Promise<{
 
   await setUserLoggedIn(user.id, true);
 
-  return {
-    token,
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-      isLoggedIn: true,
-    },
-  };
+  return { token, user };
 };
 
 export const logout = async (userId: number): Promise<void> => {

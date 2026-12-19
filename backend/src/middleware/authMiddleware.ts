@@ -1,6 +1,8 @@
 import jwt from "jsonwebtoken";
 import type { NextFunction, Response } from "express";
 import { getUserById, type VerifiedUser } from "../repositories/authRepository.js";
+import { getSessionUser } from "../repositories/sessionRepository.js";
+import { isModernToken, legacySunset, verifyAccessToken } from "../services/sessionTokens.js";
 import { readFields, type ApiRequest } from "../utils/http.js";
 
 /**
@@ -11,12 +13,19 @@ import { readFields, type ApiRequest } from "../utils/http.js";
  */
 export async function getUserFromToken(token: unknown): Promise<VerifiedUser | undefined> {
   if (typeof token !== "string") throw new jwt.JsonWebTokenError("jwt must be a string");
+  const sunset = legacySunset();
+  if (sunset !== null && sunset <= Date.now()) throw new jwt.JsonWebTokenError("Legacy sessions have ended.");
   const decodedToken: unknown = jwt.verify(token, process.env.TOKEN_SECRET ?? "");
   const { id } = readFields(decodedToken);
   return getUserById(Number(id));
 }
 
-type AuthFailure = { message: string; success: false; type?: "TOKEN_FAILURE" };
+type AuthFailure = {
+  message: string;
+  success: false;
+  type?: "TOKEN_FAILURE";
+  code?: "ACCESS_EXPIRED" | "ACCESS_INVALID" | "SESSION_ENDED";
+};
 
 const verifyJWT = async <Params>(
   req: ApiRequest<Params>,
@@ -24,12 +33,33 @@ const verifyJWT = async <Params>(
   next: NextFunction,
 ): Promise<Response<AuthFailure> | void> => {
   try {
+    const bearer = /^Bearer (\S+)$/i.exec(req.get("Authorization") ?? "")?.[1];
+    if (bearer !== undefined && isModernToken(bearer)) {
+      let claims: ReturnType<typeof verifyAccessToken>;
+      try {
+        claims = verifyAccessToken(bearer);
+      } catch (error) {
+        if (error instanceof jwt.JsonWebTokenError) {
+          const code = error instanceof jwt.TokenExpiredError ? "ACCESS_EXPIRED" : "ACCESS_INVALID";
+          return res.status(401).json({ success: false, code, message: "Access token is no longer valid." });
+        }
+        throw error;
+      }
+
+      const user = await getSessionUser(claims.userId, claims.sessionId, Date.now());
+      if (user === undefined) {
+        return res.status(401).json({ success: false, code: "SESSION_ENDED", message: "Please sign in again." });
+      }
+      req.user = user;
+      return next();
+    }
+
     let incomingToken = readFields(req.cookies).noteland_token;
     if (Boolean(incomingToken) === false) {
       incomingToken = readFields(req.body).noteland_token;
     }
     if (Boolean(incomingToken) === false) {
-      incomingToken = req.header("Authorization")?.replace("Bearer ", "");
+      incomingToken = bearer;
     }
 
     if (Boolean(incomingToken) === false) {
@@ -50,7 +80,7 @@ const verifyJWT = async <Params>(
 
     next();
   } catch (error) {
-    console.error("Error in Auth middleware:", error);
+    if (!(error instanceof jwt.JsonWebTokenError)) return next(error);
 
     return res.status(401).json({
       message: "Token Expired or missing",

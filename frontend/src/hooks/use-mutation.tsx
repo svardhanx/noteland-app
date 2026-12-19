@@ -1,3 +1,4 @@
+import { authenticatedFetch } from "../utils/authenticatedFetch";
 import { useCallback, useState } from "react";
 import { getMessage, isRecord } from "../utils/response";
 
@@ -24,7 +25,7 @@ type Mutation = MutationState & {
 
 const headers = { "Content-Type": "application/json" };
 
-export function useMutation(): Mutation {
+export function useMutation({ authenticate = true } = {}): Mutation {
   const [state, setState] = useState<MutationState>({
     result: null,
     error: null,
@@ -85,7 +86,7 @@ export function useMutation(): Mutation {
       });
 
       try {
-        const response = await fetch(url, options);
+        const response = await (authenticate ? authenticatedFetch : fetch)(url, options);
 
         clearTimeout(timer);
 
@@ -122,7 +123,7 @@ export function useMutation(): Mutation {
         throw error;
       }
     },
-    [],
+    [authenticate],
   );
 
   return { mutate, ...state, reset };

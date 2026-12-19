@@ -4,34 +4,30 @@ import { IconButton, ListItemIcon, Menu, MenuItem, Skeleton } from "@mui/materia
 import Button from "../ui/button";
 import { toast } from "react-toastify";
 import { CircleUserRound, LogIn, LogOut, UserRound } from "lucide-react";
-import { apiEndPoints } from "../utils/apiEndpoints";
-import { useMutation } from "../hooks/use-mutation";
-import { useAuthStore } from "../store/authStore";
-import { getMessage } from "../utils/response";
+import { signOut, useAuthStore } from "../store/authStore";
 
 export default function Header() {
   const userLoggedIn = useAuthStore((s) => s.userLoggedIn);
   const authChecked = useAuthStore((s) => s.authChecked);
   const setOpenLoginComponent = useAuthStore((s) => s.setOpenLoginComponent);
-  const logout = useAuthStore((s) => s.logout);
+  const logoutPending = useAuthStore((s) => s.logoutPending);
   const navigate = useNavigate();
   const [profileAnchor, setProfileAnchor] = useState<HTMLButtonElement | null>(null);
   const profileMenuOpen = profileAnchor !== null;
 
-  const { mutate, isLoading } = useMutation();
+  const [isLoading, setIsLoading] = useState(false);
 
+  /** Signs out on this browser and reports whether the server confirmed revocation. */
   async function handleUserLogOut(): Promise<void> {
+    setIsLoading(true);
+    navigate("/", { replace: true });
     try {
-      const url = apiEndPoints.LOGOUT;
-
-      const result = await mutate(url, null, "POST");
-
-      toast.success(getMessage(result));
-      logout();
-      navigate("/", { replace: true });
-    } catch (error) {
-      console.error("Error occurred in handleUserLogOut:", error);
-      toast.error(`Error while logging out => ${getMessage(error)}`);
+      await signOut();
+      toast.success("Logout successful.");
+    } catch {
+      toast.error("Signed out in this browser. Retry to finish signing out on the server.");
+    } finally {
+      setIsLoading(false);
     }
   }
 
@@ -107,6 +103,10 @@ export default function Header() {
               </MenuItem>
             </Menu>
           </>
+        ) : logoutPending ? (
+          <Button onClick={() => void handleUserLogOut()} disabled={isLoading} isLoading={isLoading}>
+            Retry sign-out
+          </Button>
         ) : (
           <Button
             onClick={() => setOpenLoginComponent(true)}

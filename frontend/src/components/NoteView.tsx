@@ -15,6 +15,7 @@ import { usePinNote } from "../hooks/use-pin-note";
 import { useNotesStore } from "../store/notesStore";
 import type { NoteDetails as NoteData } from "../types";
 import { getMessage, isNoteDetails, isRecord } from "../utils/response";
+import { authenticatedFetch } from "../utils/authenticatedFetch";
 
 type NoteTab = "content" | "tasks";
 type NoteResult = { note: NoteData; error?: never } | { note?: never; error: string };
@@ -198,9 +199,9 @@ function NoteDetails({ id }: { id: string }) {
 
     async function loadNote(): Promise<void> {
       try {
-        const response = await fetch(
+        const response = await authenticatedFetch(
           `${apiEndPoints.GET_NOTE}${encodeURIComponent(id)}`,
-          { credentials: "include", signal: controller.signal },
+          { signal: controller.signal },
         );
 
         if (response.status === 400 || response.status === 404) {

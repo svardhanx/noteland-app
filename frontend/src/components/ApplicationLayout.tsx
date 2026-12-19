@@ -4,14 +4,14 @@ import LoginComponent from "./Auth/LoginComponent";
 import SignUpComponent from "./Auth/SignUpComponent";
 import WarningToastComponent from "../toasts/WarningToastComponent";
 import MainSection from "./MainSection";
-import { useAuthStore } from "../store/authStore";
+import { initializeAuth, observeAuth } from "../store/authStore";
 
 export default function ApplicationLayout() {
-  const initializeAuth = useAuthStore((s) => s.initializeAuth);
-
   useEffect(() => {
-    initializeAuth();
-  }, [initializeAuth]);
+    const stopObserving = observeAuth();
+    void initializeAuth();
+    return stopObserving;
+  }, []);
 
   return (
     <>
