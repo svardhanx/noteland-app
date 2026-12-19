@@ -7,15 +7,11 @@ import MainSection from "./MainSection";
 import { useAuthStore } from "../store/authStore";
 
 export default function ApplicationLayout() {
-  const authChecked = useAuthStore((s) => s.authChecked);
-
   const initializeAuth = useAuthStore((s) => s.initializeAuth);
 
   useEffect(() => {
     initializeAuth();
   }, [initializeAuth]);
-
-  if (!authChecked) return null;
 
   return (
     <>

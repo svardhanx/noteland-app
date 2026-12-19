@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { IconButton, ListItemIcon, Menu, MenuItem } from "@mui/material";
+import { IconButton, ListItemIcon, Menu, MenuItem, Skeleton } from "@mui/material";
 import Button from "../ui/button";
 import { toast } from "react-toastify";
 import { CircleUserRound, LogIn, LogOut, UserRound } from "lucide-react";
@@ -11,6 +11,7 @@ import { getMessage } from "../utils/response";
 
 export default function Header() {
   const userLoggedIn = useAuthStore((s) => s.userLoggedIn);
+  const authChecked = useAuthStore((s) => s.authChecked);
   const setOpenLoginComponent = useAuthStore((s) => s.setOpenLoginComponent);
   const logout = useAuthStore((s) => s.logout);
   const navigate = useNavigate();
@@ -47,7 +48,14 @@ export default function Header() {
       </div>
 
       <div>
-        {userLoggedIn ? (
+        {authChecked === false ? (
+          <Skeleton
+            variant="rounded"
+            width={80}
+            height={36}
+            sx={{ bgcolor: "rgba(255, 255, 255, 0.2)" }}
+          />
+        ) : userLoggedIn ? (
           <>
             <IconButton
               id="profile-menu-button"
