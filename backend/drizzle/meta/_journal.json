@@ -22,6 +22,13 @@
       "when": 1797061173063,
       "tag": "0002_note_pins",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797654385721,
+      "tag": "0003_auth_sessions",
+      "breakpoints": true
     }
   ]
 }

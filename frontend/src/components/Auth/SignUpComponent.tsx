@@ -26,7 +26,7 @@ export default function SignUpComponent() {
 
   const [showPassword, setShowPassword] = useState(false);
 
-  const { mutate, error: mutationError, isLoading } = useMutation();
+  const { mutate, error: mutationError, isLoading } = useMutation({ authenticate: false });
 
   const {
     control,

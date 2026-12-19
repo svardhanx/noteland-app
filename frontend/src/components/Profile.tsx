@@ -7,6 +7,7 @@ import { useMutation } from "../hooks/use-mutation";
 import FieldError from "./Common/FieldError";
 import type { Profile as ProfileData, ProfileFields } from "../types";
 import { getMessage, isRecord } from "../utils/response";
+import { authenticatedFetch } from "../utils/authenticatedFetch";
 
 type ProfileResult = { profile: ProfileData; error?: never } | { profile?: never; error: string };
 
@@ -47,8 +48,7 @@ export default function Profile() {
      */
     async function loadProfile(): Promise<void> {
       try {
-        const response = await fetch(apiEndPoints.ME, {
-          credentials: "include",
+        const response = await authenticatedFetch(apiEndPoints.ME, {
           signal: controller.signal,
         });
         if (response.ok === false) throw new Error("Profile request failed.");

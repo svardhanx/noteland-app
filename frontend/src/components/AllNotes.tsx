@@ -7,9 +7,12 @@ import { useAuthStore } from "../store/authStore";
 import { apiEndPoints } from "../utils/apiEndpoints";
 import type { Note } from "../types";
 import { isNote, isRecord } from "../utils/response";
+import { authenticatedFetch } from "../utils/authenticatedFetch";
 
 type NotesRequest = { search?: string; signal: AbortSignal };
-type SearchResult = { notes: Note[]; error?: never } | { notes?: never; error: true };
+type SearchResult =
+  | { notes: Note[]; error?: never }
+  | { notes?: never; error: true };
 
 /**
  * Fetches and validates the list of notes for the current query.
@@ -21,11 +24,15 @@ async function requestNotes({ search, signal }: NotesRequest): Promise<Note[]> {
   const url = search
     ? `${apiEndPoints.GET_USER_NOTES}?${new URLSearchParams({ search })}`
     : apiEndPoints.GET_USER_NOTES;
-  const response = await fetch(url, { credentials: "include", signal });
+  const response = await authenticatedFetch(url, { signal });
   if (!response.ok) throw new Error(`Failed request: ${response.status}`);
 
   const result: unknown = await response.json();
-  if (!isRecord(result) || result.success !== true || !Array.isArray(result.data)) {
+  if (
+    !isRecord(result) ||
+    result.success !== true ||
+    !Array.isArray(result.data)
+  ) {
     throw new Error("Invalid notes response.");
   }
   const notes: unknown[] = result.data;
@@ -166,7 +173,10 @@ const AllNotes = () => {
 
   if (authChecked === false) {
     return (
-      <div className="flex flex-col gap-4 items-center justify-center w-full" role="status">
+      <div
+        className="flex flex-col gap-4 items-center justify-center w-full"
+        role="status"
+      >
         <Skeleton
           variant="rounded"
           sx={{
@@ -175,6 +185,7 @@ const AllNotes = () => {
             height: "auto",
             aspectRatio: "1",
             bgcolor: "rgba(255, 255, 255, 0.2)",
+            borderRadius: "0.5rem",
           }}
         />
         <p className="text-white font-bold text-lg">Loading...</p>
@@ -188,7 +199,7 @@ const AllNotes = () => {
     <div className="flex flex-col gap-4 items-center justify-center w-full">
       <img src="/folder.png" alt="Folder Image" className="w-87 h-87" />
 
-      <p className="text-white font-bold text-lg">Login to add notes.</p>
+      <p className="text-white font-bold text-lg">Login to add notes</p>
     </div>
   );
 };

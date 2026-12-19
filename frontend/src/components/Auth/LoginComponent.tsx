@@ -1,14 +1,11 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import Button from "../../ui/button";
-import { apiEndPoints } from "../../utils/apiEndpoints";
 import { Modal } from "@mui/material";
 import { Controller, useForm } from "react-hook-form";
 import FieldError from "../Common/FieldError";
-import { useMutation } from "../../hooks/use-mutation";
-import { useAuthStore } from "../../store/authStore";
-import type { LoginUser } from "../../types";
-import { getMessage, isRecord } from "../../utils/response";
+import { signIn, useAuthStore } from "../../store/authStore";
+import { getMessage } from "../../utils/response";
 
 type LoginFields = { email: string; password: string };
 
@@ -17,59 +14,29 @@ const defaultValues = {
   password: "",
 };
 
-/**
- * Checks a top-level login user when the response provides one.
- * @param value - The top-level user field in the login response.
- * @returns Whether it matches the public login account fields.
- */
-function isLoginUser(value: unknown): value is LoginUser {
-  return (
-    isRecord(value) &&
-    typeof value.id === "number" &&
-    Number.isSafeInteger(value.id) &&
-    typeof value.name === "string" &&
-    typeof value.email === "string" &&
-    typeof value.isLoggedIn === "boolean" &&
-    (typeof value.createdAt === "string" || value.createdAt === null) &&
-    (typeof value.updatedAt === "string" || value.updatedAt === null)
-  );
-}
-
 export default function LoginComponent() {
   const openLoginComponent = useAuthStore((s) => s.openLoginComponent);
   const setOpenLoginComponent = useAuthStore((s) => s.setOpenLoginComponent);
   const setOpenSignUpComponent = useAuthStore((s) => s.setOpenSignUpComponent);
-  const setUser = useAuthStore((s) => s.setUser);
-  const setUserLoggedIn = useAuthStore((s) => s.setUserLoggedIn);
 
   const {
     control,
     reset,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<LoginFields>({ defaultValues });
 
   const [showPassword, setShowPassword] = useState(false);
 
-  const { mutate, error: mutationError, isLoading } = useMutation();
-
+  /** Signs in the browser and closes the form after a valid response. */
   async function handleFormSubmit(payload: LoginFields): Promise<void> {
     try {
-      const url = apiEndPoints.LOGIN;
-
-      const result = await mutate(url, payload, "POST");
-
-      toast.success(getMessage(result));
-      const user = isRecord(result) ? result.user : undefined;
-      setUser(user === null || isLoginUser(user) ? user : undefined);
-      setUserLoggedIn(true);
+      await signIn(payload);
+      toast.success("Login successful.");
       setOpenLoginComponent(false);
       reset();
     } catch (error) {
-      console.error("Error occurred when submitting login request:", error);
-      toast.error(
-        getMessage(error) || mutationError || "Login failed. Please try again...",
-      );
+      toast.error(getMessage(error) || "Login failed. Please try again.");
     }
   }
 
@@ -181,8 +148,8 @@ export default function LoginComponent() {
 
         <Button
           type="submit"
-          disabled={isLoading}
-          isLoading={isLoading}
+          disabled={isSubmitting}
+          isLoading={isSubmitting}
           className="bg-info"
         >
           Login
