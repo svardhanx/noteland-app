@@ -162,6 +162,26 @@ const NotesList = () => {
 
 const AllNotes = () => {
   const userLoggedIn = useAuthStore((s) => s.userLoggedIn);
+  const authChecked = useAuthStore((s) => s.authChecked);
+
+  if (authChecked === false) {
+    return (
+      <div className="flex flex-col gap-4 items-center justify-center w-full" role="status">
+        <Skeleton
+          variant="rounded"
+          sx={{
+            width: "21.75rem",
+            maxWidth: "100%",
+            height: "auto",
+            aspectRatio: "1",
+            bgcolor: "rgba(255, 255, 255, 0.2)",
+          }}
+        />
+        <p className="text-white font-bold text-lg">Loading...</p>
+      </div>
+    );
+  }
+
   if (userLoggedIn) return <NotesList />;
 
   return (
