@@ -12,12 +12,12 @@ import { endSessionController, refreshSessionController, requireAuthOrigin, star
 
 const authRouter = Router();
 
-authRouter.post("/register", registerController);
-authRouter.post("/login", loginController);
-authRouter.post("/logout", verifyJWT, logoutController);
-authRouter.get("/session", sessionController);
-authRouter.get("/me", verifyJWT, meController);
-authRouter.patch("/me", verifyJWT, updateProfileController);
+authRouter.post("/v1/register", registerController);
+authRouter.post("/v1/login", loginController);
+authRouter.post("/v1/logout", verifyJWT, logoutController);
+authRouter.get("/v1/session", sessionController);
+authRouter.get("/v1/me", verifyJWT, meController);
+authRouter.patch("/v1/me", verifyJWT, updateProfileController);
 authRouter.post("/v2/login", requireAuthOrigin, startSessionController);
 authRouter.post("/v2/refresh", requireAuthOrigin, refreshSessionController);
 authRouter.post("/v2/logout", requireAuthOrigin, endSessionController);

@@ -12,7 +12,9 @@
     },
     "backend": {
       "root": "backend/",
-      "framework": "express"
+      "framework": "express",
+      "buildCommand": "npm run build:vercel",
+      "outputDirectory": "dist/vercel"
     }
   },
   "rewrites": [

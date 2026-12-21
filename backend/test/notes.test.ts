@@ -83,8 +83,8 @@ await test("the notes API preserves search, ordering, tasks, and account scoping
   async function signIn(name: string): Promise<string> {
     const password = name === "owner" ? [...Buffer.from("test-password")] : "test-password";
     const credentials = { email: `${name}@example.com`, password };
-    await request("/auth/register", 201, { method: "POST", body: { name, ...credentials } });
-    const login = await request("/auth/login", 200, { method: "POST", body: credentials });
+    await request("/auth/v1/register", 201, { method: "POST", body: { name, ...credentials } });
+    const login = await request("/auth/v1/login", 200, { method: "POST", body: credentials });
     const header = login.headers.get("set-cookie");
     assert(header !== null);
     const [cookie] = header.split(";", 1);

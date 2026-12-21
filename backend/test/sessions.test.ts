@@ -92,8 +92,11 @@ await test("browser sessions refresh, expire and revoke independently", async (c
     return request("/auth/v2/refresh", { cookie, method: "POST", attempt, browser });
   }
 
-  const registered = await request("/auth/register", { body: { name: "Test", ...credentials } });
+  const registered = await request("/auth/v1/register", { body: { name: "Test", ...credentials } });
   assert.equal(registered.status, 201);
+  assert.equal((await request("/auth/v2/refresh")).status, 404);
+  assert.equal((await fetch(`${origin}/api/auth/v2/refresh`, { method: "POST" })).status, 403);
+  assert.equal((await request("/auth/v2/refresh", { method: "POST", attempt: randomUUID() })).status, 401);
   assert.equal((await request("/auth/v2/login", { body: credentials, source: "http://different.example" })).status, 403);
 
   const firstLogin = await request("/auth/v2/login", { body: credentials });
@@ -110,8 +113,8 @@ await test("browser sessions refresh, expire and revoke independently", async (c
   const phoneCookie = cookieFrom(secondLogin);
   assert.notEqual(phone.sessionId, laptop.sessionId);
   assert.notEqual(phoneCookie, laptopCookie);
-  assert.equal((await request("/auth/me", { token: phone.accessToken })).status, 200);
-  assert.equal((await request("/auth/me", { cookie: phoneCookie })).status, 401);
+  assert.equal((await request("/auth/v1/me", { token: phone.accessToken })).status, 200);
+  assert.equal((await request("/auth/v1/me", { cookie: phoneCookie })).status, 401);
 
   now = startedAt + 15 * MINUTE;
   const note = { title: "Write after refresh", content: "This should be created once." };
@@ -161,15 +164,15 @@ await test("browser sessions refresh, expire and revoke independently", async (c
   const phoneRefresh = await refresh(phoneCookie);
   const renewedPhone = await readSession(phoneRefresh);
   assert.equal(renewedPhone.sessionExpiresAt, now + MINUTE);
-  assert.equal((await request("/auth/me", { token: renewedPhone.accessToken })).status, 200);
+  assert.equal((await request("/auth/v1/me", { token: renewedPhone.accessToken })).status, 200);
 
   const logout = await request("/auth/v2/logout", { cookie: phoneCookie, method: "POST" });
   assert.equal(logout.status, 200);
   assert.match(logout.headers.get("set-cookie") ?? "", /noteland_refresh=; Path=\/api\/auth/);
-  assert.equal((await request("/auth/me", { token: renewedPhone.accessToken })).status, 401);
+  assert.equal((await request("/auth/v1/me", { token: renewedPhone.accessToken })).status, 401);
   assert.equal((await refresh(cookieFrom(phoneRefresh))).status, 401);
 
-  const legacyLogin = await request("/auth/login", { body: credentials });
+  const legacyLogin = await request("/auth/v1/login", { body: credentials });
   const legacyCookie = cookieFrom(legacyLogin, "noteland_token");
   const ignoredLegacy = await request("/auth/v2/refresh", { method: "POST", cookie: legacyCookie, attempt, modernOnly: true });
   assert.equal(ignoredLegacy.status, 401);
@@ -189,8 +192,8 @@ await test("browser sessions refresh, expire and revoke independently", async (c
   const replacement = await request("/auth/v2/login", { cookie: cookieFrom(migrated), body: credentials });
   const replacementAccess = await readSession(replacement);
   assert.notEqual(replacementAccess.sessionId, migratedToken.sessionId);
-  assert.equal((await request("/auth/me", { token: migratedToken.accessToken })).status, 401);
-  assert.equal((await request("/auth/me", { token: separateMigration.accessToken })).status, 200);
+  assert.equal((await request("/auth/v1/me", { token: migratedToken.accessToken })).status, 401);
+  assert.equal((await request("/auth/v1/me", { token: separateMigration.accessToken })).status, 200);
   assert.equal((await refresh(`${cookieFrom(migrated)}; ${legacyCookie}`)).status, 401);
 
   const replacementCookie = cookieFrom(replacement);
@@ -207,7 +210,7 @@ await test("browser sessions refresh, expire and revoke independently", async (c
   now += MINUTE;
   assert.equal((await refresh(replacementCookie)).status, 401);
   assert.equal((await refresh(cookieFrom(recoveredAfterOutage))).status, 401);
-  assert.equal((await request("/auth/me", { token: separateMigration.accessToken })).status, 200);
+  assert.equal((await request("/auth/v1/me", { token: separateMigration.accessToken })).status, 200);
 
   const raceLogin = await request("/auth/v2/login", { body: credentials });
   const raceAccess = await readSession(raceLogin);
@@ -216,7 +219,7 @@ await test("browser sessions refresh, expire and revoke independently", async (c
     refresh(raceCookie), request("/auth/v2/logout", { cookie: raceCookie, method: "POST" }),
   ]);
   assert.equal(racingLogout.status, 200);
-  assert.equal((await request("/auth/me", { token: raceAccess.accessToken })).status, 401);
+  assert.equal((await request("/auth/v1/me", { token: raceAccess.accessToken })).status, 401);
   assert.equal((await refresh(racingRefresh.ok ? cookieFrom(racingRefresh) : raceCookie)).status, 401);
-  assert.equal((await request("/auth/me", { token: separateMigration.accessToken })).status, 200);
+  assert.equal((await request("/auth/v1/me", { token: separateMigration.accessToken })).status, 200);
 });

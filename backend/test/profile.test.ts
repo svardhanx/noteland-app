@@ -74,14 +74,14 @@ await test("signed-in users can read and update their own profile", async (conte
   const firstEmail = "alex@example.com";
   const otherEmail = "jordan@example.com";
   for (const [name, email] of [["Alex", firstEmail], ["Jordan", otherEmail]]) {
-    const response = await request("/register", {
+    const response = await request("/v1/register", {
       method: "POST",
       body: { name, email, password },
     });
     assert.equal(response.status, 201, await response.text());
   }
 
-  const login = await request("/login", {
+  const login = await request("/v1/login", {
     method: "POST", body: { email: firstEmail, password },
   });
   assert.equal(login.status, 200);
@@ -96,21 +96,21 @@ await test("signed-in users can read and update their own profile", async (conte
   assert(cookie !== undefined);
 
   for (const visitorCookie of [undefined, "noteland_token=invalid"]) {
-    const session = await request("/session", { cookie: visitorCookie });
+    const session = await request("/v1/session", { cookie: visitorCookie });
     assert.equal(session.status, 200);
     assert.equal(session.headers.get("cache-control"), "no-store");
     assert.equal(await readData(session), null);
   }
 
-  const signedInSession = await request("/session", { cookie });
+  const signedInSession = await request("/v1/session", { cookie });
   assert.equal(signedInSession.status, 200);
   assert.deepEqual(await readData(signedInSession), { id: 1 });
 
-  const initial = await request("/me", { cookie });
+  const initial = await request("/v1/me", { cookie });
   assert.equal(initial.status, 200);
   assert.equal(readFields(await readData(initial)).email, firstEmail);
-  assert.equal((await request("/me")).status, 401);
-  assert.equal((await request("/me", { method: "PATCH", body: {} })).status, 401);
+  assert.equal((await request("/v1/me")).status, 401);
+  assert.equal((await request("/v1/me", { method: "PATCH", body: {} })).status, 401);
 
   const invalidProfiles = [
     { name: "  ", email: firstEmail },
@@ -118,17 +118,17 @@ await test("signed-in users can read and update their own profile", async (conte
     { name: "Alex", email: "invalid" },
   ];
   for (const body of invalidProfiles) {
-    const invalidUpdate = await request("/me", { method: "PATCH", cookie, body });
+    const invalidUpdate = await request("/v1/me", { method: "PATCH", cookie, body });
     assert.equal(invalidUpdate.status, 400);
   }
 
-  const duplicate = await request("/me", {
+  const duplicate = await request("/v1/me", {
     method: "PATCH", cookie, body: { name: "Alex", email: otherEmail },
   });
   assert.equal(duplicate.status, 409);
 
   const updatedEmail = "alex.updated@example.com";
-  const update = await request("/me", {
+  const update = await request("/v1/me", {
     method: "PATCH",
     cookie,
     body: { id: 2, name: " Alex Updated ", email: ` ${updatedEmail} ` },
@@ -137,21 +137,21 @@ await test("signed-in users can read and update their own profile", async (conte
   const saved = readFields(await readData(update));
   assert.deepEqual(saved, { id: 1, name: "Alex Updated", email: updatedEmail });
 
-  const current = await request("/me", { cookie });
+  const current = await request("/v1/me", { cookie });
   assert.equal(current.status, 200);
   const profile = readFields(await readData(current));
   assert.equal(profile.name, saved.name);
   assert.equal(profile.email, saved.email);
   assert.equal("password" in profile, false);
 
-  assert.equal((await request("/logout", { method: "POST", cookie })).status, 200);
-  const oldLogin = await request("/login", {
+  assert.equal((await request("/v1/logout", { method: "POST", cookie })).status, 200);
+  const oldLogin = await request("/v1/login", {
     method: "POST", body: { email: firstEmail, password },
   });
   assert.equal(oldLogin.status, 401);
 
   for (const email of [updatedEmail, otherEmail]) {
-    const response = await request("/login", { method: "POST", body: { email, password } });
+    const response = await request("/v1/login", { method: "POST", body: { email, password } });
     assert.equal(response.status, 200);
   }
 });
