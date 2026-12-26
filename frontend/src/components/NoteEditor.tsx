@@ -1,4 +1,3 @@
-import { useEffect, useState, type CSSProperties } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "react-toastify";
 import Button from "../ui/button";
@@ -14,8 +13,6 @@ type NoteEditorProps = {
   onCancel: () => void;
 };
 
-type NoteEditorStyle = CSSProperties & { "--note-editor-viewport": string };
-
 const fieldClassName =
   "w-full rounded-lg bg-white px-3 py-2.5 leading-relaxed text-heading focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
@@ -25,33 +22,12 @@ const fieldClassName =
  * @returns {import("react").JSX.Element} The edit form.
  */
 export default function NoteEditor({ note, onSaved, onCancel }: NoteEditorProps) {
-  const [viewportHeight, setViewportHeight] = useState<number | null>(null);
-  const viewportStyle: NoteEditorStyle | undefined = viewportHeight === null
-    ? undefined
-    : { "--note-editor-viewport": `${viewportHeight}px` };
   const { mutate, isLoading, error } = useMutation();
   const {
     control,
     handleSubmit,
     formState: { errors },
   } = useForm<NoteFields>({ defaultValues: { title: note.title, content: note.content } });
-
-  useEffect(() => {
-    const viewport = window.visualViewport;
-    if (viewport === null || viewport === undefined) return;
-
-    /**
-     * Keeps the mobile form within the visible area when the keyboard opens.
-     * @returns {void}
-     */
-    const updateViewportHeight = (): void => {
-      setViewportHeight(viewport.height);
-    };
-
-    updateViewportHeight();
-    viewport.addEventListener("resize", updateViewportHeight);
-    return () => viewport.removeEventListener("resize", updateViewportHeight);
-  }, []);
 
   /**
    * Saves both fields and leaves the draft open if the request fails.
@@ -79,10 +55,9 @@ export default function NoteEditor({ note, onSaved, onCancel }: NoteEditorProps)
       aria-labelledby="note-editor-heading"
       noValidate
       onSubmit={handleSubmit(saveNote)}
-      style={viewportStyle}
-      className="flex h-[calc(var(--note-editor-viewport,100dvh)-3.5rem)] min-h-0 flex-col text-white md:h-auto"
+      className="flex flex-col text-white"
     >
-      <div className="min-h-0 space-y-5 overflow-y-auto px-4 pt-6 pb-4 sm:px-6 md:overflow-visible md:pt-10">
+      <div className="space-y-5 px-4 pt-6 pb-4 sm:px-6 md:pt-10">
         <h2 id="note-editor-heading" className="text-2xl font-bold md:text-3xl">
           Edit note
         </h2>
@@ -99,7 +74,6 @@ export default function NoteEditor({ note, onSaved, onCancel }: NoteEditorProps)
                 {...field}
                 type="text"
                 id="edit-note-title"
-                autoFocus
                 required
                 readOnly={isLoading}
                 aria-invalid={errors.title !== undefined}
